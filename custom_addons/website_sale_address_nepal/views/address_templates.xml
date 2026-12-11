@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Every customer address form: checkout, My Addresses, My Account. -->
+    <template id="address_form_fields_nepal" inherit_id="portal.address_form_fields" priority="30">
+        <!-- Email: required on the customer's own address and on billing addresses only. -->
+        <xpath expr="//div[@id='div_name']" position="before">
+            <t t-set="email_required" t-value="is_main_address or is_used_as_billing"/>
+        </xpath>
+        <xpath expr="//label[@for='o_name']" position="replace">
+            <label class="col-form-label" for="o_name">Full name</label>
+        </xpath>
+        <xpath expr="//label[@for='o_email']" position="attributes">
+            <attribute name="t-att-class">'col-form-label' if email_required else 'col-form-label label-optional'</attribute>
+        </xpath>
+        <xpath expr="//label[@for='o_phone']" position="replace">
+            <label class="col-form-label" for="o_phone">Phone number</label>
+        </xpath>
+
+        <!-- One optional field for street, tole, house number and landmark. An address saved
+             with a second line shows it here too; saving puts both in Street. -->
+        <xpath expr="//label[@for='o_street']" position="replace">
+            <label class="col-form-label label-optional" for="o_street">Street/Tole/House no. &amp; Landmark</label>
+        </xpath>
+        <xpath expr="//input[@id='o_street']" position="attributes">
+            <attribute name="t-att-value">', '.join(filter(None, [partner_sudo.street, partner_sudo.street2]))</attribute>
+            <attribute name="placeholder">e.g. Bhimsen Marg 25, near the temple</attribute>
+        </xpath>
+        <!-- Hidden, not removed: the address scripts (Google autocomplete) expect it. -->
+        <xpath expr="//div[@id='div_street2']" position="attributes">
+            <attribute name="class" add="d-none" separator=" "/>
+        </xpath>
+
+        <!-- City is filled from the delivery area and Zip isn't asked. The inputs stay in the
+             page, hidden: the address scripts expect them. -->
+        <xpath expr="//div[@id='div_city']" position="attributes">
+            <attribute name="class" add="d-none" separator=" "/>
+        </xpath>
+        <xpath expr="//t[@t-if='zip_before_city']/div[@id='div_zip']" position="attributes">
+            <attribute name="class" add="d-none" separator=" "/>
+        </xpath>
+        <xpath expr="//t[@t-if='not zip_before_city']/div[@id='div_zip']" position="attributes">
+            <attribute name="class" add="d-none" separator=" "/>
+        </xpath>
+
+        <!-- Nepal only, shown but not editable. A disabled field isn't submitted: the server
+             sets Nepal itself. -->
+        <xpath expr="//select[@id='o_country_id']" position="attributes">
+            <attribute name="t-att-class"/>
+            <attribute name="class">form-select</attribute>
+            <attribute name="disabled">disabled</attribute>
+        </xpath>
+        <xpath expr="//select[@id='o_country_id']/option[@value='']" position="replace"/>
+        <xpath expr="//select[@id='o_country_id']" position="after">
+            <small class="form-text text-muted">We sell and deliver within Nepal only.</small>
+        </xpath>
+
+        <xpath expr="//label[@for='o_state_id']" position="replace">
+            <label class="col-form-label" for="o_state_id">Province</label>
+        </xpath>
+        <xpath expr="//select[@id='o_state_id']/option[@value='']" position="replace">
+            <option value="">Province...</option>
+        </xpath>
+
+        <!-- District and delivery area (website_sale_ncm): mandatory, and the districts know
+             their province so the list follows the chosen province. -->
+        <xpath expr="//div[@id='div_ncm_area']" position="before">
+            <t t-set="ncm_district_provinces" t-value="request.env['ncm.area']._ncm_frontend_district_provinces()"/>
+        </xpath>
+        <xpath expr="//label[@for='o_ncm_district']" position="attributes">
+            <attribute name="class">col-form-label</attribute>
+        </xpath>
+        <xpath expr="//select[@id='o_ncm_district']/.." position="attributes">
+            <attribute name="class" add="mb-2 mb-md-0" separator=" "/>
+        </xpath>
+        <xpath expr="//select[@id='o_ncm_district']/option[@t-as='district']" position="attributes">
+            <attribute name="t-att-data-province">ncm_district_provinces.get(district)</attribute>
+        </xpath>
+        <xpath expr="//label[@for='o_ncm_area_id']" position="attributes">
+            <attribute name="class">col-form-label</attribute>
+        </xpath>
+        <xpath expr="//div[@id='div_ncm_area']/small" position="replace">
+            <small class="form-text text-muted">
+                Our courier, Nepal Can Move, uses this to send your parcel to the right branch.
+                Area not listed? Choose the closest one and add a landmark above.
+            </small>
+        </xpath>
+
+        <xpath expr="//input[@name='required_fields']" position="attributes">
+            <attribute name="t-att-value">'name,email' if email_required else 'name'</attribute>
+        </xpath>
+    </template>
+
+    <!-- My Account: invoices always go by email, as a PDF in the company's document layout,
+         so there is nothing to choose. -->
+    <template id="portal_my_details_nepal" inherit_id="account.portal_my_details">
+        <xpath expr="//select[@name='invoice_sending_method']/ancestor::div[@t-if][1]" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+        <xpath expr="//select[@name='invoice_edi_format']/ancestor::t[@t-if][1]" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+    </template>
+
+</odoo>

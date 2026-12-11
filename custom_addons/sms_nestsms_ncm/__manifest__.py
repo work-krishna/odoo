@@ -2,9 +2,9 @@
 
 {
     'name': "NestSMS: Nepal Can Move Delivery Updates",
-    'version': '1.0',
+    'version': '1.1',
     'category': 'Inventory/Delivery',
-    'summary': "Text customers through NestSMS when Nepal Can Move sends their parcel out for delivery, and when it is delivered.",
+    'summary': "Text customers through NestSMS when Nepal Can Move sends their parcel out for delivery, when a delivery attempt fails, and when it is delivered.",
     'depends': ['delivery_ncm', 'sms_nestsms'],
     'data': [
         'data/sms_template_data.xml',

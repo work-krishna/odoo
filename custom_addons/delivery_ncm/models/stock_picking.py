@@ -243,9 +243,11 @@ class StockPicking(models.Model):
         partner = self._ncm_customer()
         parts = []
         for text in (partner.street, partner.street2, partner.ncm_area_id.name, partner.city):
-            text = (text or '').strip()
-            if text and text.lower() not in ', '.join(parts).lower():
-                parts.append(text)
+            # Part by part: a city such as "Lakeside, Kaski" must not repeat the area.
+            for part in (text or '').split(','):
+                part = part.strip()
+                if part and part.lower() not in ', '.join(parts).lower():
+                    parts.append(part)
         return ', '.join(parts)
 
     def _ncm_package_description(self):

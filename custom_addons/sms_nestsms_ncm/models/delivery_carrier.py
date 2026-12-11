@@ -8,5 +8,5 @@ class DeliveryCarrier(models.Model):
 
     ncm_notify_customer_sms = fields.Boolean(
         string="Text Customers",
-        help="Text the customer through NestSMS when NCM sends the parcel out for delivery, and when it is delivered.",
+        help="Text the customer through NestSMS when NCM sends the parcel out for delivery, when a delivery attempt fails, and when it is delivered.",
     )

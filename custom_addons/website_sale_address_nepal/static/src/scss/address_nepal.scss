@@ -1,0 +1,6 @@
+// Optional fields say so, where the base form puts an asterisk on mandatory ones.
+.o_customer_address_fill .col-form-label.label-optional::after {
+    content: " (optional)";
+    font-weight: normal;
+    color: var(--bs-secondary-color);
+}

@@ -55,13 +55,45 @@ class TestNcmDeliverySms(NcmCommon):
         self.assertNotIn('Rs.', self._sms().body)
 
     def test_once_per_stage(self):
-        """A failed attempt and a second run out for delivery text the customer only once."""
+        """A second run out for delivery, or NCM repeating a status, doesn't text again."""
         self.picking._ncm_set_current_status('Sent for Delivery')
         self.picking._ncm_set_current_status('Arrived')
         self.picking._ncm_set_current_status('Sent for Delivery')
         self.picking._ncm_set_current_status('Sent for Delivery')
-        self.assertEqual(len(self._sms()), 1)
+        bodies = self._sms().mapped('body')
+        self.assertEqual(len(bodies), 2, "Out for delivery once, then the failed attempt.")
+        self.assertIn("is out for delivery", bodies[0])
+        self.assertIn("could not deliver", bodies[1])
         self.assertEqual(self.picking.ncm_sms_sent_states, 'out_for_delivery')
+
+    def test_failed_attempt(self):
+        """NCM has no "failed" status: the parcel goes out, then comes back to the branch."""
+        self.picking._ncm_set_current_status('Sent for Delivery')
+        self.picking._ncm_set_current_status('Arrived')
+        sms = self._sms()
+        self.assertEqual(len(sms), 2)
+        self.assertEqual(sms[1].body, (
+            f"Flagship-Store: We could not deliver your order {self.order.name} today. "
+            "Please keep your phone reachable; we will contact you to arrange delivery."
+        ))
+        self.assertTrue(is_gsm7(sms[1].body))
+        self.assertLessEqual(len(sms[1].body), 160, "One SMS credit.")
+
+        # Each new failed attempt texts again (a hold or a return counts), up to 3 per parcel.
+        for status in ('Hold at branch', 'Return in process', 'Arrived'):
+            self.picking._ncm_set_current_status('Sent for Delivery')
+            self.picking._ncm_set_current_status(status)
+            self.picking._ncm_set_current_status(status)  # NCM repeating itself
+        self.assertEqual(len(self._sms()), 4, "Out for delivery + 3 failed attempts, the 4th not texted.")
+        self.assertEqual(self.picking.ncm_sms_failed_count, 3)
+
+    def test_no_failed_attempt_before_going_out(self):
+        self.picking._ncm_set_current_status('Arrived')
+        self.picking._ncm_set_current_status('Hold at branch')
+        self.picking._ncm_set_current_status('Sent for Delivery')
+        self.picking._ncm_set_current_status('Delivered')
+        self.assertEqual(len(self._sms()), 2, "Out for delivery and delivered only.")
+        self.assertFalse(self.picking.ncm_sms_failed_count)
 
     def test_other_stages_silent(self):
         self.picking._ncm_set_current_status('Pickup Complete')

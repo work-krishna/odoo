@@ -8,6 +8,12 @@
         <field name="body">{{ object.company_id.sms_brand_name or object.company_id.name }}: Your order {{ object.sale_id.name or object.origin or object.name }} is out for delivery with Nepal Can Move today.{{ (' Please keep Rs. ' + ('%.2f' % object.ncm_cod_amount) + ' ready.') if object.ncm_cod_amount else '' }}</field>
     </record>
 
+    <record id="sms_template_ncm_delivery_failed" model="sms.template">
+        <field name="name">Delivery: Attempt Failed (NCM)</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="body">{{ object.company_id.sms_brand_name or object.company_id.name }}: We could not deliver your order {{ object.sale_id.name or object.origin or object.name }} today. Please keep your phone reachable; we will contact you to arrange delivery.</field>
+    </record>
+
     <record id="sms_template_ncm_delivered" model="sms.template">
         <field name="name">Delivery: Delivered (NCM)</field>
         <field name="model_id" ref="stock.model_stock_picking"/>
