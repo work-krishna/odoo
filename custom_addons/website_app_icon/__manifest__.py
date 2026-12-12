@@ -1,6 +1,6 @@
 {
     'name': 'Website App Icon',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': "The Odoo app installed from a website's domain has the website's name and its company's logo",
     'description': """
 Odoo can be installed as an app (PWA) on phones and computers. Its name and
@@ -13,7 +13,8 @@ icon. With this module, they follow the domain the app is installed from:
   without a logo of its own keeps Odoo's icon.
 
 The same icon is used when adding Odoo to the home screen of an iPhone, and
-on the page shown when the app is offline.
+on the page shown when the app is offline. The browser tab of the backend
+shows the favicon of the domain's website, like its other pages.
 
 An app already installed keeps the icon it was installed with until the
 phone updates it (Android does it on its own after a while, an iPhone never

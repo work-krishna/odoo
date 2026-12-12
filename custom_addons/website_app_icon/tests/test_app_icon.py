@@ -114,8 +114,13 @@ class TestAppIcon(HttpCase):
         page = self.url_open('/odoo').text
         self.assertIn(f'rel="apple-touch-icon" href="/web/image/website/{self.website.id}/app_icon/180x180?unique=', page)
         self.assertNotIn('odoo-icon-ios.png', page)
+        self.assertIn(f'rel="shortcut icon" href="/web/image/website/{self.website.id}/favicon?unique=', page)
+        self.assertNotIn('/web/static/img/favicon.ico', page)
         self.assertIn(self.website.app_icon.decode(), self.url_open('/odoo/offline').text)
 
         self.company.logo = False
-        self.assertIn('rel="apple-touch-icon" href="/web/static/img/odoo-icon-ios.png"', self.url_open('/odoo').text)
+        self.website.favicon = False
+        page = self.url_open('/odoo').text
+        self.assertIn('rel="apple-touch-icon" href="/web/static/img/odoo-icon-ios.png"', page)
+        self.assertIn('rel="shortcut icon" href="/web/static/img/favicon.ico"', page)
         self.assertEqual(self.url_open('/odoo/offline').status_code, 200)
