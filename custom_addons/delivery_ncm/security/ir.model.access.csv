@@ -12,3 +12,6 @@ access_ncm_api_log_system,ncm.api.log system,model_ncm_api_log,base.group_system
 access_ncm_webhook_event_manager,ncm.webhook.event manager,model_ncm_webhook_event,stock.group_stock_manager,1,0,0,0
 access_ncm_webhook_event_system,ncm.webhook.event system,model_ncm_webhook_event,base.group_system,1,1,1,1
 access_ncm_comment_wizard_user,ncm.comment.wizard user,model_ncm_comment_wizard,stock.group_stock_user,1,1,1,0
+access_ncm_customer_record_salesman,ncm.customer.record salesman,model_ncm_customer_record,sales_team.group_sale_salesman,1,0,0,0
+access_ncm_customer_record_stock_user,ncm.customer.record stock user,model_ncm_customer_record,stock.group_stock_user,1,0,0,0
+access_ncm_customer_record_system,ncm.customer.record system,model_ncm_customer_record,base.group_system,1,1,1,1

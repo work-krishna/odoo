@@ -2,7 +2,7 @@
 
 {
     'name': "Nepal Can Move Shipping",
-    'version': '1.0',
+    'version': '1.1',
     'category': 'Inventory/Delivery',
     'sequence': 300,
     'summary': "Ship, track and collect cash on delivery with Nepal Can Move (NCM).",
@@ -23,6 +23,7 @@
         'views/portal_templates.xml',
         'views/product_warehouse_views.xml',
         'views/res_partner_views.xml',
+        'views/sale_order_views.xml',
         'views/stock_picking_views.xml',
         'wizard/ncm_comment_wizard_views.xml',
         'views/delivery_ncm_menus.xml',

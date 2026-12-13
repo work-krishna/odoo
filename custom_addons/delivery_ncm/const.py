@@ -21,6 +21,22 @@ STATUS_BATCH_SIZE = 100  # NCM recommends at most 100 ids per bulk request.
 STATUS_SYNC_MAX_AGE_DAYS = 90
 WEBHOOK_EVENT_GIVE_UP_HOURS = 2
 
+# Customer delivery record (/api/v2/vendor/ratings): the customer's orders, deliveries and
+# returns across every NCM vendor, by phone number.
+CUSTOMER_RECORD_REUSE_HOURS = 12  # an automatic check reuses an answer this recent
+CUSTOMER_RECORD_CHECK_DAYS = 30  # placed orders younger than this are checked automatically
+CUSTOMER_RECORD_RETRY_HOURS = 24  # a failed automatic check is retried hourly for this long
+# "Frequent returns" (red): at least this many returns, making up at least this share of the
+# customer's finished orders. Any other return shows as "Some returns" (orange).
+CUSTOMER_RECORD_HIGH_RETURNS = 2
+CUSTOMER_RECORD_HIGH_RETURN_RATE = 0.3
+CUSTOMER_RECORD_RISKS = [
+    ('new', "No NCM history"),
+    ('good', "No returns"),
+    ('some', "Some returns"),
+    ('high', "Frequent returns"),
+]
+
 DELIVERY_TYPES = [
     ('Door2Door', "Door to door: NCM picks up and delivers"),
     ('Branch2Door', "Branch to door: we drop at the branch, NCM delivers"),

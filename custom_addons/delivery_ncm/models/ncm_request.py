@@ -191,6 +191,19 @@ class NcmClient:
     def get_assigned_branches(self):
         return self._as_list(self._call('GET', '/api/v2/vendor/assigned-branches'), 'assigned branch')
 
+    def get_customer_record(self, phone):
+        """The customer's orders, deliveries and returns across all NCM vendors, or None when NCM
+        does not know the phone number (HTTP 404 "No customer found with this phone number")."""
+        try:
+            data = self._call('GET', '/api/v2/vendor/ratings', params={'phone': phone})
+        except NcmError as e:
+            if e.status_code == 404:
+                return None
+            raise
+        if not isinstance(data, dict):
+            raise NcmError("NCM returned an unexpected customer record.", payload=data)
+        return data
+
     def set_status_webhook(self, url):
         return self._call('POST', '/api/v2/vendor/webhook', payload={'webhook_url': url})
 

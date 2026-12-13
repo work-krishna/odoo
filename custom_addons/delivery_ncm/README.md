@@ -46,6 +46,15 @@ The *Nepal Can Move* tab repeats these steps for whoever opens the method later.
 - **On the website**, a customer with a Nepal address sees *District* and *Delivery area* under the address. The area tells Odoo which NCM branch delivers there. At checkout they choose home delivery, or collect at a branch: a dialog lists the branches of their district, and they can search by town, district or area. The delivery price is updated once they choose a branch.
 - **In a quotation**, use *Add shipping* and pick an NCM method. Odoo needs to know the customer's branch: set *NCM Delivery Area* on the customer's contact (under the address), or make sure the city is a town NCM serves. Otherwise the quote says *Choose the NCM delivery area of the shipping address*.
 
+### Checking a customer's delivery record
+
+Before shipping, look at **NCM Delivery Record** on the order, under the customer's addresses. It shows what NCM knows about the customer's phone number across every NCM vendor: how many orders they had, how many were delivered and how many came back. For example: *18 orders: 10 delivered, 6 returned (38%), 2 on the way (phone 9841234567)*.
+
+- **Plain**: no NCM history. **Green**: no returns. **Orange**: some returns. **Red**: frequent returns, meaning at least 2 returns making up at least 30% of the finished orders. A red record also puts a warning at the top of the order: call the customer to confirm before shipping.
+- Odoo asks NCM by itself as soon as an order is placed (a quotation sent, or an order confirmed), so the record is usually there by the time you open the order. The ↻ button next to it asks NCM again, for example after changing the phone number.
+- The order lists have an optional *NCM Returns* column, and the search has a *Customer returns NCM parcels* filter.
+- The figures come from the NCM account of the order's delivery method, or of any NCM method with a token. In the test environment NCM has no real customers, so every number shows *No NCM delivery history*.
+
 ### Sending a parcel
 
 Validate the delivery order as usual. Odoo creates the NCM order, and the delivery order shows:
@@ -81,7 +90,7 @@ Returns, exchanges, redirects, pickup requests and COD transfer requests are not
 
 - Inventory → Configuration → Delivery → **NCM Branches** and **NCM Delivery Areas**.
 - In developer mode, the same menu also has **NCM Order Attempts** (every order creation, kept even when the validation failed) and **NCM Webhook Calls**.
-- Settings → Technical → Scheduled Actions: the four *NCM: …* jobs.
+- Settings → Technical → Scheduled Actions: the five *NCM: …* jobs.
 
 ## Troubleshooting
 

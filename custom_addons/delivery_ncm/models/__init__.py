@@ -1,6 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from . import ncm_branch
+from . import ncm_customer_record
 from . import ncm_tracking
 from . import delivery_carrier
 from . import product_template
