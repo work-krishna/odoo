@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_order_form_ncm_record" model="ir.ui.view">
+        <field name="name">sale.order.form.ncm.record</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-danger mb-0" role="alert"
+                     invisible="not ncm_record_current or ncm_record_risk != 'high'">
+                    <strong>This customer often returns parcels.</strong>
+                    See their NCM delivery record below, and call them to confirm the order before shipping it.
+                </div>
+            </xpath>
+            <xpath expr="//group[@name='partner_details']" position="inside">
+                <field name="ncm_record_current" invisible="1"/>
+                <field name="ncm_record_risk" invisible="1"/>
+                <label for="ncm_record_summary"/>
+                <div class="o_row">
+                    <field name="ncm_record_summary" nolabel="1"
+                           decoration-muted="not ncm_record_current"
+                           decoration-success="ncm_record_current and ncm_record_risk == 'good'"
+                           decoration-warning="ncm_record_current and ncm_record_risk == 'some'"
+                           decoration-danger="ncm_record_current and ncm_record_risk == 'high'"
+                           decoration-bf="ncm_record_current and ncm_record_risk in ('some', 'high')"/>
+                    <button name="action_ncm_check_customer_record" type="object" icon="fa-refresh"
+                            class="btn-link p-0" title="Ask NCM again" aria-label="Ask NCM again"
+                            invisible="not partner_id"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sale_order_tree_ncm_record" model="ir.ui.view">
+        <field name="name">sale.order.list.ncm.record</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.sale_order_tree"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="ncm_record_risk" optional="show" widget="badge"
+                       decoration-info="ncm_record_risk == 'new'"
+                       decoration-success="ncm_record_risk == 'good'"
+                       decoration-warning="ncm_record_risk == 'some'"
+                       decoration-danger="ncm_record_risk == 'high'"/>
+                <field name="ncm_record_returned" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter_ncm_record" model="ir.ui.view">
+        <field name="name">sale.order.search.ncm.record</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <filter name="my_sale_orders_filter" position="after">
+                <filter name="ncm_record_returns" string="Customer returns NCM parcels"
+                        domain="[('ncm_record_risk', 'in', ['some', 'high'])]"/>
+            </filter>
+        </field>
+    </record>
+
+</odoo>
