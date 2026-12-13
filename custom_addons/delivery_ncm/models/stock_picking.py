@@ -18,6 +18,30 @@ _logger = logging.getLogger(__name__)
 NOT_SENT_STATES = (False, 'cancel_requested', 'cancelled')
 
 
+def _fit_package_description(items, limit):
+    """Join ``items`` ((labels, quantity) pairs, labels the most detailed first) into at most
+    ``limit`` characters: detailed names, then short ones, then as many items as fit followed by
+    "+N more", and last the first item's name cut short."""
+    if not items:
+        return ''
+    for level in (0, 1):
+        text = ', '.join(f"{labels[min(level, len(labels) - 1)]} x{quantity}" for labels, quantity in items)
+        if len(text) <= limit:
+            return text
+    parts = [f"{labels[-1]} x{quantity}" for labels, quantity in items]
+    for count in range(len(parts) - 1, 0, -1):
+        text = ', '.join(parts[:count]) + f", +{len(parts) - count} more"
+        if len(text) <= limit:
+            return text
+    labels, quantity = items[0]
+    tail = f" x{quantity}" + (f", +{len(items) - 1} more" if len(items) > 1 else '')
+    room = max(limit - len(tail) - 3, 1)
+    name = labels[-1][:room]
+    if len(labels[-1]) > room and ' ' in name[room // 2:]:
+        name = name[:name.rindex(' ')]  # end on a whole word
+    return f"{name.rstrip(' ,;:|-/(')}...{tail}"[:limit]
+
+
 def normalize_phone(raw):
     """Digits only, without Nepal's +977 prefix; landlines keep their leading 0 (e.g. 015970736)."""
     digits = re.sub(r'\D', '', raw or '')
@@ -250,14 +274,25 @@ class StockPicking(models.Model):
                     parts.append(part)
         return ', '.join(parts)
 
+    @staticmethod
+    def _ncm_package_labels(product):
+        """Names for ``product`` in the package description, the most detailed first.
+
+        Shop names often read "Model | spec | spec": the courier only needs the model, and the
+        variant (e.g. its colour) when there is room.
+        """
+        base = (product.name or '').split('|', 1)[0].strip() or product.display_name
+        variant = product.product_template_attribute_value_ids._get_combination_name()
+        return [f"{base} ({variant})", base] if variant else [base]
+
     def _ncm_package_description(self):
+        """What the parcel holds, within NCM's limit, e.g. "Redmi 13 Pro+ (Blue) x1, Phone case x2"."""
         self.ensure_one()
-        parts = []
-        for move in self.move_ids.filtered(lambda m: m.state != 'cancel' and m.product_id):
-            quantity = move.quantity or move.product_uom_qty
-            name = move.product_id.with_context(display_default_code=False).display_name
-            parts.append(f"{name} x{format_amount(quantity)}")
-        return ', '.join(parts)[:150]
+        items = [
+            (self._ncm_package_labels(move.product_id), format_amount(move.quantity or move.product_uom_qty))
+            for move in self.move_ids.filtered(lambda m: m.state != 'cancel' and m.product_id)
+        ]
+        return _fit_package_description(items, const.PACKAGE_MAX_LENGTH)
 
     def _ncm_reference(self):
         self.ensure_one()

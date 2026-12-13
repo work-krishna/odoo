@@ -15,6 +15,8 @@ TIMEOUT = (5, 20)  # (connect, read) seconds
 CREATE_TIMEOUT = (5, 30)
 
 RATE_CACHE_SECONDS = 24 * 3600
+# NCM refuses an order whose package name is longer ("Package Name Too Long. 50 characters maximum.").
+PACKAGE_MAX_LENGTH = 50
 STATUS_BATCH_SIZE = 100  # NCM recommends at most 100 ids per bulk request.
 STATUS_SYNC_MAX_AGE_DAYS = 90
 WEBHOOK_EVENT_GIVE_UP_HOURS = 2

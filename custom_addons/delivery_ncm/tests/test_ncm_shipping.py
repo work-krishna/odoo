@@ -63,6 +63,58 @@ class TestNcmShipping(NcmCommon):
 
     # Sending -------------------------------------------------------------------------------
 
+    def _package_of(self, *lines):
+        """The package description NCM would get for an order of (product, quantity) lines."""
+        order = self.env['sale.order'].create({
+            'partner_id': self.customer.id,
+            'order_line': [
+                Command.create({'product_id': product.id, 'product_uom_qty': quantity, 'price_unit': 1000.0})
+                for product, quantity in lines
+            ],
+        })
+        order.set_delivery_line(self.ncm, 150.0)
+        order.action_confirm()
+        package = order.picking_ids._ncm_package_description()
+        self.assertLessEqual(len(package), 50, package)
+        return package
+
+    def _product(self, name, **values):
+        return self.env['product.product'].create({'name': name, 'type': 'consu', 'weight': 0.3, **values})
+
+    def test_package_fits_ncm_limit(self):
+        # NCM refuses package names over 50 characters ("Package Name Too Long").
+        fold_name = 'Samsung Galaxy Z Fold 8 5G | 12GB RAM + 256GB ROM | 7.6" Anti-Reflective LTPO AMOLED'
+        color = self.env['product.attribute'].create({
+            'name': 'Color',
+            'value_ids': [Command.create({'name': 'Lavender'}), Command.create({'name': 'Black'})],
+        })
+        fold_template = self.env['product.template'].create({
+            'name': fold_name,
+            'type': 'consu',
+            'weight': 0.3,
+            'attribute_line_ids': [Command.create({
+                'attribute_id': color.id, 'value_ids': [Command.set(color.value_ids.ids)],
+            })],
+        })
+        lavender_fold = fold_template.product_variant_ids.filtered(
+            lambda p: p.product_template_attribute_value_ids.name == 'Lavender'
+        )
+        band = self._product('HUAWEI Band 11( Durable polymer)| Emotional Wellbeing Assistant | Up to 14 Days')
+        case = self._product('Phone case')
+
+        # The model and its colour, without the specs after "|".
+        self.assertEqual(self._package_of((lavender_fold, 1)), 'Samsung Galaxy Z Fold 8 5G (Lavender) x1')
+        self.assertEqual(self._package_of((band, 1)), 'HUAWEI Band 11( Durable polymer) x1')
+        # Short names when the colours don't fit, then "+N more".
+        self.assertEqual(self._package_of((case, 2), (self.phone_product, 1)), 'Phone case x2, Redmi 13 Pro+ x1')
+        self.assertEqual(
+            self._package_of((lavender_fold, 1), (band, 1), (case, 2)),
+            'Samsung Galaxy Z Fold 8 5G x1, +2 more',
+        )
+        # A single name too long on its own is cut at a word.
+        long_name = self._product('Ultra Premium Shockproof Transparent Silicone Protective Cover With Stand')
+        self.assertEqual(self._package_of((long_name, 3)), 'Ultra Premium Shockproof Transparent... x3')
+
     def test_validation_creates_ncm_order(self):
         order = self._confirmed_order()
         picking = order.picking_ids
