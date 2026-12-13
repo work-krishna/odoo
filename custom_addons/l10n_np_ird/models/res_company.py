@@ -15,6 +15,12 @@ class ResCompany(models.Model):
         help="Send every posted customer invoice and credit note to the IRD Central "
              "Billing Monitoring System.",
     )
+    l10n_np_cbms_test_mode = fields.Boolean(
+        string='CBMS Test Mode', default=True,
+        help="Go through CBMS exactly as live (queue, bill data, status, chatter), but answer in "
+             "IRD's place: nothing is sent to IRD. Untick once IRD has enlisted the software and "
+             "given you CBMS credentials.",
+    )
     l10n_np_cbms_url = fields.Char(
         string='CBMS API URL', default='https://cbapi.ird.gov.np',
         help="Base URL of the CBMS API. Use the test URL IRD gave you while testing.",

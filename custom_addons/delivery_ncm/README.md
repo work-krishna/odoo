@@ -30,7 +30,7 @@ Open **Inventory → Configuration → Delivery Methods**. Installing the module
 2. **Token**: on the *Nepal Can Move* tab, paste the token. The method starts in *Test Environment*, which talks to NCM's demo server: use the demo token printed on the portal's API page. The demo server knows only a few branches (Tinkune to Pokhara works).
 3. **Pickup branches**: click **Check account**. It lists the branches NCM assigned to your account; choose one of them as *Default Pickup Branch*. A product that leaves from another branch gets that branch in its own *NCM Pickup Branch* (product form → Inventory tab → Logistics). A warehouse can have one too, used for its products that have none. The order of precedence is product, then warehouse, then this default. *Check account* also flags product and warehouse branches NCM did not assign to you.
 4. **Branches**: click **Update NCM branches** once. The list of about 650 branches and 5,800 delivery areas is then refreshed every night.
-5. **Webhook** (production server only, it needs a public HTTPS address): click **Register webhook**. NCM's API only sets the delivery webhook, so copy the *Webhook URL* into the portal's *Order Comment Webhook URL* field too, then click **Test webhook**. Status updates also arrive every 30 minutes without the webhook, so it only makes them faster.
+5. **Webhook** (production server only, it needs a public HTTPS address): click **Register webhook**. NCM's API only sets the delivery webhook, so copy the *Webhook URL* into the portal's *Order Comment Webhook URL* field too, then click **Test webhook**. The address must start with `https://`: correct it when you paste it if it shows `http://`. The secret in it differs per database, so register again after moving to a new database. Status updates also arrive every 30 minutes without the webhook, so it only makes them faster.
 6. **Go live**: click the *Test Environment* button to switch to *Production*, and paste the production token from the portal.
 7. **Prices**: NCM's quote is used as is. *Margin on Rate*, *Additional margin* and *Free if order amount is above* work as for any delivery method. NCM's price API ignores weight, so *Extra Charge per kg* adds that amount for each kg above 1 kg until NCM confirms its weight charges.
 8. **Customer emails** (optional): tick *Email Customers* to email the customer when the parcel goes out for delivery and when it is delivered.
@@ -106,7 +106,8 @@ Returns, exchanges, redirects, pickup requests and COD transfer requests are not
 1. **Quote.** `delivery.carrier._ncm_rate_groups()` groups the order's goods by pickup branch (`_ncm_pickup_branch_for()`: product → warehouse → method default). `sale.order._ncm_get_dest_branch()` gives the destination (chosen pickup branch → contact's area → guess from the address). Then each branch's parcel is quoted with `/api/v1/shipping-rate`, cached for 24 hours per route. `ncm_rate_shipment()` returns the total, and `set_delivery_line()` stores the per-branch quotes in `sale.order.ncm_rate_breakdown`.
 2. **Split.** `stock.move._key_assign_picking()` and `_search_picking_for_assignation_domain()` include the move's pickup branch, so confirming an order creates one transfer per branch (`stock.picking.ncm_from_branch_id`). Each transfer's `ncm_cod_amount` is its items (taxes included) plus its share of the delivery charge, weighted by `ncm_rate_breakdown`, times the unpaid part of the order.
 3. **Send.** Validating calls `stock_delivery`'s `send_to_shipper()` → `ncm_send_shipping()` → `_ncm_send_picking()`, which builds the payload in `stock.picking._ncm_prepare_order_values()` and calls `/api/v1/order/create`.
-4. **Track.** The webhook (`/delivery_ncm/webhook/<secret>`) only queues an `ncm.webhook.event`; a job re-reads the order from NCM's API, so the payload is never trusted. Jobs also poll `/api/v1/orders/statuses` in batches of 100 and `/api/v1/order/getbulkcomments`.
+4. **Track.** The webhook (`/delivery_ncm/webhook/<secret>`) only queues one `ncm.webhook.event` per order it names (`split_webhook()`: most events are bulk, with `order_ids`); a job re-reads each order from NCM's API, so the payload is never trusted. The only thing kept from the payload is a `returnReason`, posted on the transfer. Jobs also poll `/api/v1/orders/statuses` in batches of 100 and `/api/v1/order/getbulkcomments`, which matters because NCM never resends a failed webhook. The current status is the order's `last_delivery_status`: its status history can lag behind it.
+5. **Returns.** NCM keeps using its delivery statuses for a parcel coming back to us, and shows it as "Delivered" once it reaches us. Its `vendor_return` flag tells them apart: `const.status_to_state(status, vendor_return)` turns those into *Returning* / *Returned to us*, so the customer is never told a refused parcel was delivered.
 
 ### Duplicate protection
 
@@ -117,7 +118,8 @@ NCM has no idempotency key and no lookup by our reference, and it warns against 
 - Production is `https://portal.nepalcanmove.com`, with the same paths as the demo server. `/api/v2/branches` and `/api/v1/shipping-rate` answer without a token.
 - Errors can be HTML or plain-text Django debug pages with HTTP 500. `NcmClient` shows only their first lines.
 - An order with no comments returns HTTP 200 `{"detail": "No comments found"}`, not a list.
-- `/api/v1/order` also returns `trackid`, `destination_branch_name`, `destination_branch_phone`, `delivered_date` and `vendor_return`.
+- `/api/v1/order` also returns `trackid`, `destination_branch_name`, `destination_branch_phone`, `delivered_date` and `vendor_return`. Status rows carry `vendor_return` too. It is the **string** `"True"` or `"False"` (use `const.is_true`).
+- An order's status history can miss its current status (demo order 6347: `last_delivery_status` 'Dispatched', history ending at 'Pickup Complete').
 - Branches are matched by exact name when creating orders, but redirects take the branch id.
 - Throttling: 3 requests per second, 1 comment per order per minute; daily quotas are shown on the portal's API page.
 - Branch coordinates have more than 7 decimals: round them before comparing, or every sync rewrites them.
@@ -143,10 +145,12 @@ The tests never reach NCM: `tests/common.py` routes `NcmClient._http` to `FakeNc
 | How weight changes the charge | Replace `ncm_extra_kg_price` with NCM's rule |
 | Whether customers can collect at 'Logistics' points | The `branch_type` filter in `_ncm_get_close_locations` |
 | How to cancel an order | `ncm_cancel_shipment` (today a comment and a to-do) |
-| Real webhook payloads and signing | `extract_order_id` in `models/delivery_carrier.py`, and the controller |
+| Webhook signing (payloads are documented in `docs/Webhook_Documentation_v20260511.pdf`) | The controller; `split_webhook` in `models/delivery_carrier.py` for new events |
 | Public tracking page | The carrier's *Tracking Link* (`<shipmenttrackingnumber>`); `ncm_track_id` holds NCM's `trackid` |
 
 ### Next phases
 
 - **Operations**: return (`/api/v2/vendor/order/return`), exchange (`…/exchange-create`), redirect (`…/redirect`), pickup and COD-transfer tickets (`/api/v2/vendor/ticket/…`), and a COD risk check with `/api/v2/vendor/ratings?phone=` (block or flag cash on delivery for customers who often refuse parcels). Add them as buttons or wizards on the delivery order, next to *Message NCM*.
-- **COD accounting**: a clearing journal for the cash NCM holds, NCM's charges as vendor bills, and matching NCM's payouts. It depends on how NCM settles: `ncm_payment_status` and `ncm_delivery_charge` are already stored on each delivery.
+- **Refunds and exchanges**: the `refund_initiated` and `exchange_initiated` webhooks name the two new NCM orders they create (`customer_order`, `refund_order` / `exchange_order`). Link them to the original transfer; today their later events find no transfer and are dropped after 2 hours.
+- **Comments that need action**: `comment_added` webhooks with `comment_type` *Action* could become an activity for the shipping team.
+- **COD accounting**: a clearing journal for the cash NCM holds, NCM's charges as vendor bills, and matching NCM's payouts. The `delivery_completed` and `rtv_delivery` webhooks carry each order's final charges (kept in the queued event's payload). It depends on how NCM settles: `ncm_payment_status` and `ncm_delivery_charge` are already stored on each delivery.

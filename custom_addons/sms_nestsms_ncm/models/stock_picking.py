@@ -25,9 +25,9 @@ class StockPicking(models.Model):
         help="Technical: failed delivery attempts the customer was texted about.",
     )
 
-    def _ncm_set_current_status(self, status, date=None):
+    def _ncm_set_current_status(self, status, date=None, **kwargs):
         old_state = self.ncm_state
-        res = super()._ncm_set_current_status(status, date=date)
+        res = super()._ncm_set_current_status(status, date=date, **kwargs)
         state = self.ncm_state
         if state != old_state and self.carrier_id.ncm_notify_customer_sms:
             if state in SMS_TEMPLATES:

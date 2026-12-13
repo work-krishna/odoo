@@ -48,8 +48,8 @@ We tested the demo and production branch and rate endpoints with read-only reque
 | --- | --- | --- |
 | 17 | **Cancelling.** The API has no cancel endpoint. How do we cancel an order created by mistake before pickup, and is there a charge? |  |
 | 18 | **Changes before pickup.** Can the COD amount, phone, address or weight be changed before pickup? Is `/api/v2/vendor/order/redirect` the only way, and does it charge a redirect fee before pickup? |  |
-| 19 | **Returns.** In which statuses can we call `/api/v2/vendor/order/return`? What does a return cost, and which statuses does the order pass through until it reaches us? |  |
-| 20 | **Exchanges.** For `/api/v2/vendor/order/exchange-create`, what COD amount and delivery charge do the two new orders get? Can we set the COD on the new customer order? |  |
+| 19 | **Returns.** In which statuses can we call `/api/v2/vendor/order/return`? What does a return cost, and which statuses does the order pass through until it reaches us? | *Webhook doc v1.4 (Nov 2026):* events Order Marked Return → Send to Vendor → RTV Delivered (the order itself then shows "Delivered", with `vendor_return` true); a reason may come as `returnReason`. Cost and allowed statuses still open. |
+| 20 | **Exchanges.** For `/api/v2/vendor/order/exchange-create`, what COD amount and delivery charge do the two new orders get? Can we set the COD on the new customer order? | *Webhook doc v1.4 (Nov 2026):* the new customer order has COD 0.00 and the original delivery charge; the return order has delivery charge 0.00. Whether we can set the COD is still open. |
 
 ## F. Statuses and tracking
 
@@ -63,9 +63,9 @@ We tested the demo and production branch and rate endpoints with read-only reque
 
 | # | Question | NCM answer |
 | --- | --- | --- |
-| 24 | **Payloads.** The documentation shows only the test payload. Please share real examples of the order delivery and order comment webhook events. Do they include the NCM order ID as a number, our `vref_id` and the comment text? Which `event` values exist? |  |
-| 25 | **Delivery and retries.** What response do you expect (any 2xx)? How long do you wait (10 seconds, as in the test)? How often do you retry a failed call, and can an event arrive twice or out of order? |  |
-| 26 | **Scope.** Does the webhook fire for every order on our account, including orders created in the portal or by bulk upload? |  |
+| 24 | **Payloads.** The documentation shows only the test payload. Please share real examples of the order delivery and order comment webhook events. Do they include the NCM order ID as a number, our `vref_id` and the comment text? Which `event` values exist? | *Webhook doc v1.4 (Nov 2026):* answered: order ids are strings (bulk events send `order_ids`), no `vref_id`; comment events carry the text, `comment_id` and `comment_type` (Info or Action). |
+| 25 | **Delivery and retries.** What response do you expect (any 2xx)? How long do you wait (10 seconds, as in the test)? How often do you retry a failed call, and can an event arrive twice or out of order? | *Webhook doc v1.4 (Nov 2026):* any 2xx, within 10 seconds, **no retries**; design for duplicates. Order of arrival not stated. |
+| 26 | **Scope.** Does the webhook fire for every order on our account, including orders created in the portal or by bulk upload? | *Webhook doc v1.4 (Nov 2026):* "you only receive your own orders"; portal and bulk-upload orders not stated. |
 
 ## H. Labels and errors
 

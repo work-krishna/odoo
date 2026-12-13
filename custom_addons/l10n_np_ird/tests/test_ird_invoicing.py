@@ -30,6 +30,7 @@ class TestIrdInvoicing(AccountTestInvoicingCommon):
         cls.company.write({
             'vat': '600000001',
             'l10n_np_cbms_enabled': True,
+            'l10n_np_cbms_test_mode': False,
             'l10n_np_cbms_url': 'https://cbms.test',
             'l10n_np_cbms_username': 'tester',
             'l10n_np_cbms_password': 'secret',
@@ -125,6 +126,89 @@ class TestIrdInvoicing(AccountTestInvoicingCommon):
         self.assertEqual(payload['reason_for_return'], 'Damaged phone returned')
         self.assertEqual(payload['total_sales'], 1130.0)
         self.assertEqual(refund.l10n_np_cbms_state, 'sent')
+
+    # ------------------------------------------------------------------
+    # CBMS test mode
+    # ------------------------------------------------------------------
+
+    def test_cbms_test_mode_sends_nothing(self):
+        self.company.write({'l10n_np_cbms_test_mode': True, 'l10n_np_cbms_password': 'secret'})
+        with patch(POST) as post:
+            invoice = self._invoice('2026-09-23')
+            self.assertEqual(invoice.l10n_np_cbms_state, 'to_send')
+            self.env['account.move']._cron_l10n_np_cbms_sync()
+        post.assert_not_called()
+        self.assertEqual(invoice.l10n_np_cbms_state, 'sent')
+        self.assertTrue(invoice.l10n_np_cbms_test)
+        self.assertTrue(invoice.l10n_np_cbms_realtime)
+        self.assertIn('Test mode: nothing was sent to IRD', invoice.l10n_np_cbms_response)
+        # The chatter shows the bill as it would be sent, without the credentials.
+        note = invoice.message_ids[:1].body
+        self.assertIn('https://cbms.test/api/bill', note)
+        self.assertIn('"invoice_number": "%s"' % invoice.name, note)
+        self.assertIn('"seller_pan": "600000001"', note)
+        self.assertNotIn('secret', note)
+        # IRD never received it: it stays correctable, and leaves the queue when reset.
+        invoice.button_draft()
+        self.assertFalse(invoice.l10n_np_cbms_state)
+        self.assertFalse(invoice.l10n_np_cbms_test)
+
+    def test_cbms_test_mode_needs_no_credentials(self):
+        self.company.write({
+            'l10n_np_cbms_test_mode': True, 'l10n_np_cbms_username': False, 'l10n_np_cbms_password': False,
+        })
+        with patch(POST) as post:
+            invoice = self._invoice('2026-09-23')
+            invoice._l10n_np_cbms_send()
+        post.assert_not_called()
+        self.assertEqual(invoice.l10n_np_cbms_state, 'sent')
+
+    def test_cbms_test_mode_answers_as_ird(self):
+        self.company.l10n_np_cbms_test_mode = True
+        with patch(POST) as post:
+            self.company.vat = '6000001'
+            invoice = self._invoice('2026-09-23')
+            invoice._l10n_np_cbms_send()
+            self.assertEqual(invoice.l10n_np_cbms_state, 'error')
+            self.assertIn("102", invoice.l10n_np_cbms_response)
+            self.assertIn("seller PAN", invoice.l10n_np_cbms_response)
+            self.company.vat = '600000001'
+
+            buyer = self.env['res.partner'].create({'name': 'Walk-in', 'vat': '12345', 'country_id': self.env.ref('base.np').id})
+            invoice_bad_buyer = self._invoice('2026-09-23', partner=buyer)
+            invoice_bad_buyer._l10n_np_cbms_send()
+            self.assertIn("buyer PAN", invoice_bad_buyer.l10n_np_cbms_response)
+
+            # A return of a bill IRD would not hold is refused, as IRD does (105).
+            refund = invoice._reverse_moves([{'ref': 'Returned', 'invoice_date': '2026-09-24'}])
+            refund.action_post()
+            refund._l10n_np_cbms_send()
+            self.assertEqual(refund.l10n_np_cbms_state, 'error')
+            self.assertIn("105", refund.l10n_np_cbms_response)
+            # Once the invoice goes through, so does its return.
+            invoice.action_l10n_np_cbms_send()
+            self.assertEqual(invoice.l10n_np_cbms_state, 'sent')
+            refund.action_l10n_np_cbms_send()
+            self.assertEqual(refund.l10n_np_cbms_state, 'sent')
+            self.assertEqual(refund.l10n_np_cbms_attempts, 2)
+        post.assert_not_called()
+
+    def test_cbms_live_mode_after_test_mode(self):
+        self.company.l10n_np_cbms_test_mode = True
+        with patch(POST) as post:
+            tested = self._invoice('2026-09-23')
+            tested._l10n_np_cbms_send()
+        post.assert_not_called()
+        self.company.l10n_np_cbms_test_mode = False
+        with patch(POST, return_value=FakeResponse('200')) as post:
+            live = self._invoice('2026-09-24')
+            self.env['account.move']._cron_l10n_np_cbms_sync()
+        # Only the new invoice goes to IRD; the one sent in test mode is not sent again.
+        self.assertEqual(post.call_count, 1)
+        self.assertEqual(post.call_args.kwargs['json']['invoice_number'], live.name)
+        self.assertFalse(live.l10n_np_cbms_test)
+        with self.assertRaises(UserError):
+            live.button_draft()
 
     def test_cbms_errors_are_recorded_and_retried(self):
         with patch(POST, return_value=FakeResponse('100')):

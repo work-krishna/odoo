@@ -23,19 +23,37 @@ _logger = logging.getLogger(__name__)
 _rate_cache = {}
 
 
-def extract_order_id(payload):
-    """Find NCM's order id in a webhook payload (NCM has only documented its test payload)."""
-    if not isinstance(payload, dict):
+def _to_order_id(value):
+    try:
+        value = int(str(value).strip())
+    except (TypeError, ValueError):
         return 0
-    for source in (payload, payload.get('data') if isinstance(payload.get('data'), dict) else {}):
-        for key in ('order_id', 'orderid', 'orderId', 'order', 'pk'):
-            try:
-                value = int(str(source.get(key)).strip())
-            except (TypeError, ValueError):
-                continue
-            if value > 0:
-                return value
-    return 0
+    return max(value, 0)
+
+
+def split_webhook(payload):
+    """Split an NCM webhook payload into one payload per order: a list of (order id, payload).
+
+    Most status events are bulk: `order_ids` lists their orders, and `rtv_delivery` adds each
+    order's charge in `orders`. The other events name one order in `order_id` (NCM's webhook
+    document v1.4 says to read both). Refund and exchange events also describe the two new
+    orders they create; those are not tracked by any transfer, so only `order_id` is kept.
+    """
+    if not isinstance(payload, dict):
+        return []
+    ids = payload.get('order_ids')
+    ids = list(ids) if isinstance(ids, list) else []
+    ids.append(payload.get('order_id'))
+    per_order = {}
+    for row in payload.get('orders') or []:
+        if isinstance(row, dict) and _to_order_id(row.get('order_id')):
+            per_order[_to_order_id(row.get('order_id'))] = row
+    common = {key: value for key, value in payload.items() if key not in ('order_ids', 'orders', 'order_id')}
+    result = []
+    for order_id in dict.fromkeys(_to_order_id(value) for value in ids):
+        if order_id:
+            result.append((order_id, {**common, **per_order.get(order_id, {}), 'order_id': str(order_id)}))
+    return result
 
 
 class DeliveryCarrier(models.Model):
@@ -516,27 +534,37 @@ class DeliveryCarrier(models.Model):
     # Webhooks ------------------------------------------------------------------------------
 
     def _ncm_receive_webhook(self, raw_body, payload):
-        """Queue an NCM webhook call. Processing re-reads the order from NCM's API, so a forged
-        payload can at worst trigger a refresh."""
+        """Queue an NCM webhook call as one event per order it names. Processing re-reads each
+        order from NCM's API, so a forged payload can at worst trigger a refresh."""
         self.ensure_one()
-        order_id = extract_order_id(payload)
-        is_test = str(payload.get('test')).lower() == 'true' if isinstance(payload, dict) else False
-        if is_test:
-            state, note = 'ignored', "Test call"
-        elif not order_id:
-            state, note = 'ignored', "No order number in the payload"
-        else:
-            state, note = 'pending', False
-        event = self.env['ncm.webhook.event'].sudo().create({
-            'carrier_id': self.id,
-            'ncm_order_id': order_id,
-            'payload': (raw_body or '')[:10000],
-            'state': state,
-            'note': note,
-        })
-        if state == 'pending':
+        Event = self.env['ncm.webhook.event'].sudo()
+        is_test = isinstance(payload, dict) and const.is_true(payload.get('test'))
+        orders = [] if is_test else split_webhook(payload)
+        if not orders:
+            return Event.create({
+                'carrier_id': self.id,
+                'payload': (raw_body or '')[:10000],
+                'state': 'ignored',
+                'note': "Test call" if is_test else "No order number in the payload",
+            })
+        values = []
+        for order_id, data in orders:
+            text = json.dumps(data, ensure_ascii=False, sort_keys=True)[:10000]
+            # NCM may send the same call twice; it never retries a failed one.
+            duplicate = Event.search_count([
+                ('carrier_id', '=', self.id), ('ncm_order_id', '=', order_id), ('payload', '=', text),
+            ], limit=1)
+            values.append({
+                'carrier_id': self.id,
+                'ncm_order_id': order_id,
+                'payload': text,
+                'state': 'ignored' if duplicate else 'pending',
+                'note': "Already received" if duplicate else False,
+            })
+        events = Event.create(values)
+        if 'pending' in events.mapped('state'):
             self.env.ref('delivery_ncm.ir_cron_ncm_process_webhooks').sudo()._trigger()
-        return event
+        return events
 
     @api.model
     def _ncm_cron_process_webhooks(self):
@@ -568,4 +596,10 @@ class DeliveryCarrier(models.Model):
                     continue
                 refreshed.add(picking.id)
             event.state = 'done'
+            try:
+                data = json.loads(event.payload or '{}')
+            except ValueError:
+                data = {}
+            if isinstance(data, dict):
+                picking._ncm_apply_webhook_data(data)
             self._ncm_commit_progress(1)

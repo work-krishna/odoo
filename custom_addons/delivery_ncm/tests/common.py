@@ -140,13 +140,20 @@ class NcmCommon(SaleCommon):
         self.fake.routes[('POST', '/api/v1/order/create')] = fake_response(
             200, {'Message': "Order Successfully Created", 'orderid': order_id},
         )
+        self._route_order_detail('Pickup Order Created', order_id=order_id, delivery_charge=delivery_charge)
+
+    def _route_order_detail(self, status, vendor_return=False, order_id=747, delivery_charge='99.00'):
+        """What `/api/v1/order` answers: NCM sends `vendor_return` as the string "True"/"False"."""
         self.fake.routes[('GET', '/api/v1/order')] = fake_response(200, {
             'orderid': order_id,
             'cod_charge': '25150.00',
             'delivery_charge': delivery_charge,
-            'last_delivery_status': 'Pickup Order Created',
+            'last_delivery_status': status,
             'payment_status': 'Delivery Pending',
+            'vendor_return': str(bool(vendor_return)),
             'trackid': 'B79F9E65E673439',
+            'active': True,
+            'delivered_date': None,
         })
 
     @staticmethod

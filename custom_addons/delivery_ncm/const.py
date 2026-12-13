@@ -56,19 +56,29 @@ NCM_STATES = [
 FINAL_STATES = ('delivered', 'returned', 'cancelled')
 
 # NCM status strings, lower-cased, mapped to our states. NCM has not published the full list
-# (asked in our questions to NCM), so `status_to_state` falls back to keywords.
+# (asked in our questions to NCM), so `status_to_state` falls back to keywords. Its webhook
+# document (v1.4) gives the event labels, which can differ from the order's status.
 STATUS_MAP = {
     'pickup order created': 'created',
     'drop off order created': 'created',
     'order created': 'created',
     'sent for pickup': 'pickup',
     'pickup complete': 'picked_up',
+    'drop off order collected': 'picked_up',
     'dispatched': 'in_transit',
     'in transit': 'in_transit',
     'arrived': 'in_transit',
     'sent for delivery': 'out_for_delivery',
     'delivered': 'delivered',
-    'sent to vendor': 'returned',
+    # Taken back into NCM's warehouse from a shipment, a rider or a return trip: usually a failed
+    # delivery attempt, which NCM tries again. Not a return to us.
+    'returned to warehouse': 'exception',
+    'order marked return': 'returning',
+    # On its way back to us with an NCM rider. Once it reaches us NCM shows the order as
+    # "Delivered" again, with `vendor_return` set (see `status_to_state`).
+    'sent to vendor': 'returning',
+    'send to vendor': 'returning',
+    'rtv delivered': 'returned',
     'returned to vendor': 'returned',
     'returned': 'returned',
     'cancelled': 'cancelled',
@@ -76,8 +86,26 @@ STATUS_MAP = {
 }
 
 
-def status_to_state(status):
-    """Map an NCM status string to one of `NCM_STATES`."""
+def is_true(value):
+    """NCM sends flags such as `vendor_return` as the strings "True" and "False"."""
+    if isinstance(value, str):
+        return value.strip().lower() in ('true', '1', 'yes')
+    return bool(value)
+
+
+def status_to_state(status, vendor_return=False):
+    """Map an NCM status string to one of `NCM_STATES`.
+
+    `vendor_return` is NCM's flag for an order being returned to us. NCM keeps using its
+    delivery statuses for that trip, so "Delivered" then means delivered back to us.
+    """
+    state = _status_to_state(status)
+    if vendor_return and state not in ('returned', 'cancelled'):
+        return 'returned' if state == 'delivered' else 'returning'
+    return state
+
+
+def _status_to_state(status):
     key = ' '.join((status or '').lower().split())
     if not key:
         return 'unknown'

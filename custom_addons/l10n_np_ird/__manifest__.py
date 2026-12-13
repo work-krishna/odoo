@@ -1,6 +1,6 @@
 {
     'name': 'Nepal - IRD Compliance (BS calendar, fiscal-year numbering, CBMS)',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.2.0',
     'countries': ['np'],
     'category': 'Accounting/Localizations',
     'summary': 'Bikram Sambat dates, Shrawan-Asar fiscal-year invoice numbering and IRD CBMS invoice sync',
@@ -21,6 +21,10 @@ billing software:
   with the VAT-taxable, exempt and export buckets; failures are retried by a
   cron and shown on the invoice. Invoices IRD holds, or may hold after a
   send with an unknown outcome, cannot be reset, cancelled or renamed.
+* CBMS test mode (on by default): invoices go through the same queue, bill
+  data, status and chatter as live, but Odoo answers in IRD's place (seller
+  and buyer PAN checks, returns of unreported bills) and nothing is sent.
+  Invoices sent in test mode stay correctable.
 
 Not included: IRD e-billing software certification items beyond these
 (e.g. printed-copy counters, materialized sales register views).

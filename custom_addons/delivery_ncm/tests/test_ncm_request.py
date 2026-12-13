@@ -87,7 +87,12 @@ class TestNcmRequest(BaseCase):
             'In Transit': 'in_transit',
             'Sent for Delivery': 'out_for_delivery',
             'Delivered': 'delivered',
-            'Sent to Vendor': 'returned',
+            # Labels from NCM's webhook document (v1.4).
+            'Drop off Order Collected': 'picked_up',
+            'Returned to Warehouse': 'exception',  # usually a failed attempt, tried again
+            'Order Marked Return': 'returning',
+            'Sent to Vendor': 'returning',  # still on its way back to us
+            'RTV Delivered': 'returned',
             'Return in process': 'returning',
             'Order Cancelled': 'cancelled',
             'Hold - customer not reachable': 'exception',
@@ -95,3 +100,11 @@ class TestNcmRequest(BaseCase):
         }
         for status, state in cases.items():
             self.assertEqual(const.status_to_state(status), state, status)
+
+    def test_status_mapping_on_return(self):
+        self.assertFalse(const.is_true('False'), "NCM sends its flags as strings.")
+        self.assertTrue(const.is_true('True'))
+        # NCM's vendor_return flag: the order is coming back to us on NCM's delivery statuses.
+        self.assertEqual(const.status_to_state('Delivered', vendor_return=True), 'returned')
+        self.assertEqual(const.status_to_state('Sent for Delivery', vendor_return=True), 'returning')
+        self.assertEqual(const.status_to_state('Order Cancelled', vendor_return=True), 'cancelled')

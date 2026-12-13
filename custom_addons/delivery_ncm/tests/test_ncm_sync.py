@@ -27,6 +27,7 @@ class TestNcmSync(NcmCommon):
         self._route_created_order()
         self._validate(self.picking)
         self.fake.calls.clear()
+        self._route_order_detail('Sent for Delivery')
         self.fake.routes.update({
             ('GET', '/api/v1/order/status'): fake_response(200, STATUS_HISTORY),
             ('GET', '/api/v1/order/comment'): fake_response(200, COMMENTS),
@@ -62,6 +63,7 @@ class TestNcmSync(NcmCommon):
 
     def test_final_orders_are_not_polled(self):
         self._route_bulk_status('Delivered')
+        self._route_order_detail('Delivered')
         self.fake.routes[('GET', '/api/v1/order/status')] = fake_response(200, [
             {'orderid': 747, 'status': 'Delivered', 'added_time': '2026-11-21T10:00:00+05:45'},
         ] + STATUS_HISTORY)
@@ -98,3 +100,58 @@ class TestNcmSync(NcmCommon):
         wizard.action_send()
         self.assertEqual(self.fake.calls_to('/api/v1/comment')[0]['json'], {'orderid': '747', 'comments': "Call before coming"})
         self.assertTrue(self.picking.message_ids.filtered(lambda m: 'Call before coming' in (m.body or '')))
+
+    def test_order_status_wins_over_lagging_history(self):
+        # Seen on demo order 6347: 'Dispatched', while its history still ended at 'Pickup Complete'.
+        self._route_order_detail('Dispatched')
+        self.fake.routes[('GET', '/api/v1/order/status')] = fake_response(200, STATUS_HISTORY[1:])
+        self._route_bulk_status('Dispatched')
+        Carrier = self.env['delivery.carrier']
+        Carrier._ncm_cron_sync_status()
+        self.assertEqual((self.picking.ncm_status, self.picking.ncm_state), ('Dispatched', 'in_transit'))
+
+        self.fake.calls.clear()
+        Carrier._ncm_cron_sync_status()
+        self.assertEqual([call['path'] for call in self.fake.calls], ['/api/v1/orders/statuses'],
+                         "An order whose history lags is not re-read on every run.")
+
+    def test_return_to_us_is_not_a_delivery(self):
+        self.customer.email = 'sita@example.com'
+        self.ncm.ncm_notify_customer = True
+        history = [
+            {'orderid': 747, 'status': 'Order Marked Return', 'vendor_return': 'True',
+             'added_time': '2026-11-21T09:00:00+05:45'},
+        ] + [dict(row, vendor_return='False') for row in STATUS_HISTORY]
+        self.fake.routes[('GET', '/api/v1/order/status')] = fake_response(200, history)
+        self._route_order_detail('Order Marked Return', vendor_return=True)
+        self._route_bulk_status('Order Marked Return')
+        Carrier = self.env['delivery.carrier']
+        Carrier._ncm_cron_sync_status()
+        self.assertEqual(self.picking.ncm_state, 'returning')
+
+        # Back with us: NCM shows the order as "Delivered" again, with vendor_return set.
+        self.fake.routes[('GET', '/api/v1/order/status')] = fake_response(200, [
+            {'orderid': 747, 'status': 'Delivered', 'vendor_return': 'True', 'added_time': '2026-11-23T15:00:00+05:45'},
+        ] + history)
+        self._route_order_detail('Delivered', vendor_return=True)
+        self._route_bulk_status('Delivered')
+        Carrier._ncm_cron_sync_status()
+        self.assertEqual((self.picking.ncm_status, self.picking.ncm_state), ('Delivered', 'returned'))
+        self.assertEqual(
+            self.picking.ncm_status_ids.sorted('date', reverse=True).mapped('ncm_state'),
+            ['returned', 'returning', 'out_for_delivery', 'picked_up', 'created'],
+        )
+        self.assertFalse(self.picking.message_ids.filtered(lambda m: 'was delivered' in (m.subject or '')))
+        self.assertTrue(self.picking.message_ids.filtered(lambda m: 'Delivered (Returned to us)' in (m.body or '')))
+
+        self.fake.calls.clear()
+        Carrier._ncm_cron_sync_status()
+        self.assertFalse(self.fake.calls, "A returned parcel is final.")
+
+    def test_return_without_order_details(self):
+        self.picking._ncm_set_current_status('Order Marked Return', vendor_return=True)
+        self.fake.routes[('GET', '/api/v1/order/status')] = fake_response(500, text="<h1>Server Error (500)</h1>")
+        self._route_bulk_status('Delivered')
+        self.env['delivery.carrier']._ncm_cron_sync_status()
+        self.assertEqual(self.picking.ncm_state, 'returned', "Delivered while returning: back with us.")
+

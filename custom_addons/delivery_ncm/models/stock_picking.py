@@ -413,14 +413,25 @@ class StockPicking(models.Model):
 
     # Status and comments ---------------------------------------------------------------------
 
-    def _ncm_set_current_status(self, status, date=None):
+    def _ncm_state_for(self, status, vendor_return=False):
         self.ensure_one()
-        state = const.status_to_state(status)
+        state = const.status_to_state(status, vendor_return)
         if self.ncm_state == 'cancel_requested' and state not in const.FINAL_STATES:
-            state = 'cancel_requested'  # Still waiting for NCM to act on our request.
+            return 'cancel_requested'  # Still waiting for NCM to act on our request.
+        return state
+
+    def _ncm_set_current_status(self, status, date=None, vendor_return=False):
+        """Store NCM's current status. `vendor_return` is NCM's flag for an order on its way
+        back to us: its "Delivered" then means returned, and the customer hears nothing."""
+        self.ensure_one()
+        state = self._ncm_state_for(status, vendor_return)
         changed = state != self.ncm_state
         self.write({'ncm_status': status, 'ncm_state': state, 'ncm_status_date': date or fields.Datetime.now()})
         if changed and state in ('delivered', 'returning', 'returned', 'cancelled', 'exception'):
+            if const.status_to_state(status) != const.status_to_state(status, vendor_return):
+                # e.g. "Delivered" for a parcel delivered back to us: say what it means.
+                stage = dict(self._fields['ncm_state']._description_selection(self.env))[state]
+                status = _("%(status)s (%(stage)s)", status=status, stage=stage)
             self.message_post(
                 body=_("NCM order %(order)s: %(status)s", order=self.ncm_order_id, status=status),
                 subtype_xmlid='mail.mt_note',
@@ -450,7 +461,8 @@ class StockPicking(models.Model):
             _logger.exception("Could not email %s about NCM order %s", customer.email, self.ncm_order_id)
 
     def _ncm_apply_status_history(self, rows):
-        """Store NCM's status history (newest first, as NCM sends it) and the current status."""
+        """Store NCM's status history (newest first, as NCM sends it). Returns its newest row as
+        (date, status, vendor_return), or None."""
         self.ensure_one()
         known = {
             (line.status, line.date)
@@ -460,27 +472,28 @@ class StockPicking(models.Model):
         for row in rows:
             status = (row.get('status') or '').strip()
             if status:
-                parsed.append((parse_ncm_datetime(row.get('added_time')) or fields.Datetime.now(), status))
+                date = parse_ncm_datetime(row.get('added_time')) or fields.Datetime.now()
+                parsed.append((date, status, const.is_true(row.get('vendor_return'))))
         parsed.sort()
         new_lines = [
             {
                 'picking_id': self.id,
                 'ncm_order_id': self.ncm_order_id,
                 'status': status,
-                'ncm_state': const.status_to_state(status),
+                'ncm_state': const.status_to_state(status, vendor_return),
                 'date': date,
             }
-            for date, status in parsed if (status, date) not in known
+            for date, status, vendor_return in parsed if (status, date) not in known
         ]
         if new_lines:
             self.env['ncm.order.status'].sudo().create(new_lines)
-        if parsed and (parsed[-1][1] != self.ncm_status or parsed[-1][0] != self.ncm_status_date):
-            self._ncm_set_current_status(parsed[-1][1], parsed[-1][0])
+        return parsed[-1] if parsed else None
 
-    def _ncm_apply_detail(self, detail):
+    def _ncm_apply_detail(self, detail, latest=None):
+        """Store an NCM order's details and its current status. `latest` is the newest row of
+        its status history (see `_ncm_apply_status_history`), when that was read too."""
         self.ensure_one()
-        if not isinstance(detail, dict):
-            return
+        detail = detail if isinstance(detail, dict) else {}
         values = {}
         try:
             if detail.get('delivery_charge') not in (None, ''):
@@ -493,8 +506,34 @@ class StockPicking(models.Model):
             values['ncm_track_id'] = str(detail['trackid'])
         if values:
             self.write(values)
-        if detail.get('last_delivery_status') and not self.ncm_status:
-            self._ncm_set_current_status(str(detail['last_delivery_status']))
+        # The order's own status wins: its history can lag behind it (demo order 6347 was
+        # 'Dispatched' while its newest history row was still 'Pickup Complete').
+        status = str(detail.get('last_delivery_status') or '').strip()
+        vendor_return = const.is_true(detail.get('vendor_return'))
+        date = None  # now
+        if latest and (not status or status == latest[1]):
+            date, status, vendor_return = latest[0], latest[1], vendor_return or latest[2]
+        elif status == self.ncm_status:
+            date = self.ncm_status_date
+        if not status:
+            return
+        if (status, date) != (self.ncm_status, self.ncm_status_date) \
+                or self._ncm_state_for(status, vendor_return) != self.ncm_state:
+            self._ncm_set_current_status(status, date, vendor_return=vendor_return)
+
+    def _ncm_apply_webhook_data(self, data):
+        """Keep what a webhook says that NCM's API doesn't: why NCM is returning the parcel."""
+        self.ensure_one()
+        reason = str(data.get('returnReason') or '').strip()
+        if reason:
+            self.message_post(
+                body=_(
+                    "NCM order %(order)s, %(status)s: %(reason)s",
+                    order=self.ncm_order_id, status=data.get('status') or data.get('event') or _("return"),
+                    reason=reason,
+                ),
+                subtype_xmlid='mail.mt_note',
+            )
 
     def _ncm_store_comment_rows(self, rows):
         """Store new NCM comments; those from NCM staff also go to the chatter as notes."""
@@ -529,8 +568,8 @@ class StockPicking(models.Model):
         """Re-read status history, charges and comments of each transfer's NCM order."""
         for picking in self.filtered('ncm_order_id'):
             order_id = picking.ncm_order_id
-            picking._ncm_apply_status_history(client.get_order_statuses(order_id))
-            picking._ncm_apply_detail(client.get_order(order_id))
+            latest = picking._ncm_apply_status_history(client.get_order_statuses(order_id))
+            picking._ncm_apply_detail(client.get_order(order_id), latest)
             picking._ncm_store_comment_rows(client.get_order_comments(order_id))
 
     def _ncm_sync_statuses(self, client):
@@ -557,7 +596,9 @@ class StockPicking(models.Model):
                     picking._ncm_refresh(client)
                 except NcmError as e:
                     _logger.warning("Refreshing NCM order %s failed: %s", key, e.message)
-                    picking._ncm_set_current_status(status)
+                    # Without the order's details there is no `vendor_return` flag: a parcel
+                    # already on its way back that now shows "Delivered" has reached us.
+                    picking._ncm_set_current_status(status, vendor_return=picking.ncm_state == 'returning')
             self.env['delivery.carrier']._ncm_commit_progress(len(chunk))
 
     # Buttons -------------------------------------------------------------------------------

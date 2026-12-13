@@ -4,7 +4,10 @@ import json
 import logging
 from datetime import timedelta
 
+import re
+
 import requests
+from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
@@ -40,6 +43,9 @@ CBMS_FINGERPRINT_SKIPPED_KEYS = (
 )
 # Stands for a bill IRD holds that this database has no record of sending.
 CBMS_UNKNOWN_BILL = 'unknown'
+# Credentials are never shown in the test-mode record of a bill.
+CBMS_HIDDEN_KEYS = ('username', 'password')
+PAN_PATTERN = re.compile(r'\d{9}')
 
 
 class AccountMove(models.Model):
@@ -64,6 +70,10 @@ class AccountMove(models.Model):
     l10n_np_cbms_posted_date = fields.Datetime(
         string='Posted On', copy=False, readonly=True,
         help="When the invoice was last posted, i.e. issued; CBMS real-time reporting counts from it.",
+    )
+    l10n_np_cbms_test = fields.Boolean(
+        string='CBMS Test Send', copy=False, readonly=True,
+        help="Sent while CBMS test mode was on: IRD never received this invoice.",
     )
     l10n_np_cbms_fingerprints = fields.Text(
         string='CBMS Bill Fingerprints', copy=False, readonly=True,
@@ -232,8 +242,13 @@ class AccountMove(models.Model):
         return posted
 
     def _l10n_np_cbms_may_be_stored(self):
-        """Whether IRD holds, or may hold, this bill: then its number and content are final."""
+        """Whether IRD holds, or may hold, this bill: then its number and content are final.
+
+        A bill sent in test mode never reached IRD, so it stays correctable.
+        """
         self.ensure_one()
+        if self.l10n_np_cbms_test:
+            return False
         return self.l10n_np_cbms_state == 'sent' or bool(self.l10n_np_cbms_fingerprints)
 
     def button_draft(self):
@@ -245,7 +260,7 @@ class AccountMove(models.Model):
             )
         res = super().button_draft()
         # IRD never stored them: they leave the CBMS queue until posted again.
-        self.filtered('l10n_np_cbms_state').write({'l10n_np_cbms_state': False})
+        self.filtered('l10n_np_cbms_state').write({'l10n_np_cbms_state': False, 'l10n_np_cbms_test': False})
         return res
 
     def write(self, vals):
@@ -381,6 +396,9 @@ class AccountMove(models.Model):
             issued = move.l10n_np_cbms_posted_date or move.create_date
             realtime = bool(issued) and fields.Datetime.now() - issued <= timedelta(hours=24)
             payload = move._l10n_np_cbms_payload(realtime)
+            if move.company_id.l10n_np_cbms_test_mode:
+                move._l10n_np_cbms_simulate(payload, realtime)
+                continue
             fingerprint = self._l10n_np_cbms_fingerprint(payload)
             held = set((move.l10n_np_cbms_fingerprints or '').split())
             # Record the attempt before sending: if the process dies once IRD has
@@ -421,6 +439,42 @@ class AccountMove(models.Model):
                 _logger.warning("CBMS sync failed for %s: %s", move.name, message)
             move.write(vals)
             move.message_post(body=f"IRD CBMS: {message}")
+
+    def _l10n_np_cbms_simulated_answer(self, payload):
+        """The CBMS code IRD would most likely give ``payload``, with why, for test mode."""
+        self.ensure_one()
+        if not PAN_PATTERN.fullmatch(payload['seller_pan']):
+            return 102, "the seller PAN (the company's Tax ID) must be 9 digits"
+        if payload['buyer_pan'] and not PAN_PATTERN.fullmatch(payload['buyer_pan']):
+            return 102, "the buyer PAN (the customer's Tax ID) must be 9 digits or empty"
+        if self.move_type == 'out_refund' and self.reversed_entry_id.l10n_np_cbms_state != 'sent':
+            return 105, "the invoice it returns was not reported to CBMS"
+        return 200, ''
+
+    def _l10n_np_cbms_simulate(self, payload, realtime):
+        """Test mode: record what CBMS would answer, as a real send does, without calling IRD."""
+        self.ensure_one()
+        code, reason = self._l10n_np_cbms_simulated_answer(payload)
+        message = f"{code}: {CBMS_CODES[code]}" + (f" ({reason})" if reason else '') + ". Test mode: nothing was sent to IRD."
+        vals = {
+            'l10n_np_cbms_attempts': self.l10n_np_cbms_attempts + 1,
+            'l10n_np_cbms_response': message,
+            'l10n_np_cbms_fingerprints': False,
+        }
+        if code == 200:
+            vals.update({
+                'l10n_np_cbms_state': 'sent',
+                'l10n_np_cbms_sent_date': fields.Datetime.now(),
+                'l10n_np_cbms_realtime': realtime,
+                'l10n_np_cbms_test': True,
+            })
+        else:
+            vals['l10n_np_cbms_state'] = 'error'
+        self.write(vals)
+        shown = {key: ('***' if key in CBMS_HIDDEN_KEYS and value else value) for key, value in payload.items()}
+        self.message_post(body=Markup("IRD CBMS (test mode): %s<br/>Bill as it would be sent to %s:<pre>%s</pre>") % (
+            message, self._l10n_np_cbms_endpoint(), json.dumps(shown, indent=2, ensure_ascii=False),
+        ))
 
     def action_l10n_np_cbms_send(self):
         self.filtered(lambda m: m.l10n_np_cbms_state in ('to_send', 'error'))._l10n_np_cbms_send()

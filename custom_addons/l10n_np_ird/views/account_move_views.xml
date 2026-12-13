@@ -18,7 +18,8 @@
                        decoration-success="l10n_np_cbms_state == 'sent'"
                        decoration-warning="l10n_np_cbms_state == 'to_send'"
                        decoration-danger="l10n_np_cbms_state == 'error'"/>
-                <field name="l10n_np_cbms_response" invisible="l10n_np_cbms_state not in ('error', 'to_send')"/>
+                <field name="l10n_np_cbms_test" invisible="not l10n_np_cbms_test"/>
+                <field name="l10n_np_cbms_response" invisible="l10n_np_cbms_state not in ('error', 'to_send') and not l10n_np_cbms_test"/>
             </xpath>
         </field>
     </record>
@@ -34,6 +35,7 @@
                        decoration-success="l10n_np_cbms_state == 'sent'"
                        decoration-warning="l10n_np_cbms_state == 'to_send'"
                        decoration-danger="l10n_np_cbms_state == 'error'"/>
+                <field name="l10n_np_cbms_test" optional="hide"/>
             </xpath>
         </field>
     </record>
@@ -49,6 +51,8 @@
                         domain="[('l10n_np_cbms_state', 'in', ('to_send', 'error'))]"/>
                 <filter string="CBMS: Error" name="l10n_np_cbms_error"
                         domain="[('l10n_np_cbms_state', '=', 'error')]"/>
+                <filter string="CBMS: Test Sends" name="l10n_np_cbms_test"
+                        domain="[('l10n_np_cbms_test', '=', True)]"/>
             </xpath>
         </field>
     </record>

@@ -95,6 +95,15 @@ class TestNcmDeliverySms(NcmCommon):
         self.assertEqual(len(self._sms()), 2, "Out for delivery and delivered only.")
         self.assertFalse(self.picking.ncm_sms_failed_count)
 
+    def test_return_to_us_not_texted_as_delivered(self):
+        self.picking._ncm_set_current_status('Sent for Delivery')
+        self.picking._ncm_set_current_status('Order Marked Return', vendor_return=True)
+        # NCM shows a parcel delivered back to us as "Delivered", with vendor_return set.
+        self.picking._ncm_set_current_status('Delivered', vendor_return=True)
+        self.assertEqual(self.picking.ncm_state, 'returned')
+        self.assertEqual(len(self._sms()), 2, "Out for delivery and the failed attempt only.")
+        self.assertNotIn('has been delivered', ' '.join(self._sms().mapped('body')))
+
     def test_other_stages_silent(self):
         self.picking._ncm_set_current_status('Pickup Complete')
         self.picking._ncm_set_current_status('In Transit')
