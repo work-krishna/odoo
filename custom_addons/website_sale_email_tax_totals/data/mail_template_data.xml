@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Runs on install and on every upgrade: the template is stored with noupdate, and a
+         "Reset Template" brings back the original totals table. -->
+    <function model="mail.template" name="_website_sale_email_tax_totals_apply"/>
+</odoo>
