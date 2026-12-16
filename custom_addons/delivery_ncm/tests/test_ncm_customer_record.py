@@ -43,7 +43,12 @@ class TestNcmCustomerRecord(NcmCommon):
         trigger = self.env['ir.cron.trigger'].search([
             ('cron_id', '=', self.env.ref('delivery_ncm.ir_cron_ncm_check_customer_records').id),
         ])
-        self.assertTrue(trigger, "Placing the order should schedule the check right away.")
+        self.assertEqual(len(trigger), 1, "Placing the order should schedule the check.")
+        delay = trigger.call_at - fields.Datetime.now()
+        self.assertTrue(
+            timedelta(seconds=50) <= delay <= timedelta(minutes=1),
+            "The check waits a minute, so that the order confirmation email (async cron) goes first.",
+        )
 
         self._run_check()
 

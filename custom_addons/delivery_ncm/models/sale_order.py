@@ -135,10 +135,13 @@ class SaleOrder(models.Model):
     def write(self, vals):
         res = super().write(vals)
         if vals.get('state') in ('sent', 'sale'):
-            # Placed (quotation sent or order confirmed): look the customer up at NCM, after commit.
+            # Placed (quotation sent or order confirmed): look the customer up at NCM, a minute later
+            # so that the order confirmation email is sent first (see CUSTOMER_RECORD_CHECK_DELAY_MINUTES).
             cron = self.env.ref('delivery_ncm.ir_cron_ncm_check_customer_records', raise_if_not_found=False)
             if cron:
-                cron.sudo()._trigger()
+                cron.sudo()._trigger(
+                    fields.Datetime.now() + timedelta(minutes=const.CUSTOMER_RECORD_CHECK_DELAY_MINUTES)
+                )
         return res
 
     def set_delivery_line(self, carrier, amount):

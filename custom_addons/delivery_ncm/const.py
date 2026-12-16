@@ -23,6 +23,10 @@ WEBHOOK_EVENT_GIVE_UP_HOURS = 2
 
 # Customer delivery record (/api/v2/vendor/ratings): the customer's orders, deliveries and
 # returns across every NCM vendor, by phone number.
+# A placed order is checked this long after its placement, not at once: the order confirmation
+# email (sent by a cron with `sale.async_emails`) is rendered from a snapshot of the order for a few
+# seconds, and a check writing on the order meanwhile makes that cron fail on a serialization error.
+CUSTOMER_RECORD_CHECK_DELAY_MINUTES = 1
 CUSTOMER_RECORD_REUSE_HOURS = 12  # an automatic check reuses an answer this recent
 CUSTOMER_RECORD_CHECK_DAYS = 30  # placed orders younger than this are checked automatically
 CUSTOMER_RECORD_RETRY_HOURS = 24  # a failed automatic check is retried hourly for this long
