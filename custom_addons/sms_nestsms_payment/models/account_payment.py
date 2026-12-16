@@ -2,6 +2,8 @@
 
 from odoo import fields, models
 
+from odoo.addons.sms_nestsms_payment.models.res_company import TEMPLATE
+
 
 class AccountPayment(models.Model):
     _inherit = 'account.payment'
@@ -14,7 +16,8 @@ class AccountPayment(models.Model):
         installments, and payments staff register by hand."""
         res = super().action_post()
         for payment in self.filtered(lambda p: p._sms_receipt_due()):
-            if payment._sms_nestsms_notify('sms_nestsms_payment.sms_template_payment_received', payment.partner_id):
+            template = payment.company_id.sudo().sms_payment_received_template_id or TEMPLATE
+            if payment._sms_nestsms_notify(template, payment.partner_id):
                 payment.sudo().sms_receipt_sent = True
         return res
 

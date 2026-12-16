@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<odoo>
+<odoo noupdate="1">
+    <!-- noupdate: a template edited from Settings keeps its wording when the module is updated. -->
     <!-- Replaces core's "...your order n° S00123 has been shipped" text: its "n°" isn't a GSM
          character, which made every text Unicode (70 characters per credit instead of 160),
          and it opened with the full company name instead of the one-word brand. -->

@@ -2,7 +2,7 @@
 
 {
     'name': "NestSMS: Shipping Confirmation",
-    'version': '1.0',
+    'version': '1.1',
     'category': 'Inventory/Inventory',
     'summary': "Send Inventory's 'order shipped' SMS through NestSMS, in plain short wording.",
     'depends': ['stock_sms', 'sms_nestsms'],

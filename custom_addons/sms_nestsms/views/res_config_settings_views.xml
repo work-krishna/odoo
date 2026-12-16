@@ -22,8 +22,6 @@
                         <label for="sms_brand_name" string="Brand Name" class="col-lg-4 o_light_label"/>
                         <field name="sms_brand_name" placeholder="One word, e.g. Flagship-Store" class="col-lg-8"/>
                     </div>
-                    <!-- Each notification module adds its checkbox here. -->
-                    <div id="sms_nestsms_notifications" class="mt-2"/>
                     <!-- Each one-time-code module adds its switch and template ID here. -->
                     <div id="sms_nestsms_otp" class="mt-2"/>
                     <div class="mt-2">
@@ -33,6 +31,12 @@
                                 icon="oi-arrow-right" class="btn-link"/>
                     </div>
                 </div>
+            </xpath>
+            <!-- Its own block, not inside "Send SMS" where the code settings are: each module
+                 that texts customers adds its setting here, with its switch and template. -->
+            <xpath expr="//div[@id='contacts_settings']" position="after">
+                <block title="Customer SMS" id="sms_nestsms_customer_texts"
+                       help="Order and delivery updates texted to customers through NestSMS. Keep templates to the update itself (no offers) and in plain characters: Rs., not the rupee sign, fits 160 characters per credit instead of 70."/>
             </xpath>
         </field>
     </record>

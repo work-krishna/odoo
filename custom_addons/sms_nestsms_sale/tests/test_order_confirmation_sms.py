@@ -1,7 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from odoo.fields import Command
-from odoo.tests import tagged
+from odoo.tests import new_test_user, tagged
 
 from odoo.addons.sms_nestsms.tests.common import NestSmsCommon
 from odoo.addons.sms_nestsms.tools.sms_api import is_gsm7
@@ -61,3 +61,29 @@ class TestOrderConfirmationSms(NestSmsCommon):
         self.assertEqual(order.state, 'sale')
         self.assertFalse(self._sms(order))
         self.assertFalse(order.sms_confirmation_sent)
+
+    def test_customer_confirming_own_order(self):
+        """A logged-in customer's checkout or online payment confirms the order as them. Odoo
+        doesn't notify the user doing the action, which used to drop their own text."""
+        portal_user = new_test_user(self.env, login='sita', groups='base.group_portal', name='Sita Gurung')
+        portal_user.partner_id.write({'phone': '+977 984-1234567', 'country_id': self.env.ref('base.np').id})
+        order = self._order(portal_user.partner_id)
+        order.with_user(portal_user).sudo().action_confirm()
+
+        sms = self._sms(order)
+        self.assertEqual(len(sms), 1)
+        self.assertEqual(sms.number, '+9779841234567')
+        self.assertTrue(order.sms_confirmation_sent)
+
+    def test_installed_with_its_template(self):
+        self.assertEqual(self.company.sms_order_confirmed_template_id, self.env.ref('sms_nestsms_sale.sms_template_order_confirmed'))
+
+    def test_chosen_template(self):
+        self.company.sms_order_confirmed_template_id = self.env['sms.template'].create({
+            'name': 'Short confirmation',
+            'model_id': self.env['ir.model']._get_id('sale.order'),
+            'body': "{{ object.company_id.sms_brand_name }}: {{ object.name }} confirmed.",
+        })
+        order = self._order()
+        order.action_confirm()
+        self.assertEqual(self._sms(order).body, f"Flagship-Store: {order.name} confirmed.")

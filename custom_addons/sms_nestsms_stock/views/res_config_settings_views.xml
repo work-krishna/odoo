@@ -11,4 +11,29 @@
             </xpath>
         </field>
     </record>
+
+    <!-- Inventory's own "Text Confirmation" setting, shown again with the other customer texts. -->
+    <record id="res_config_settings_view_form_customer_texts" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.sms.nestsms.stock.customer.texts</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sms_nestsms.res_config_settings_view_form"/>
+        <field name="priority">13</field>
+        <field name="arch" type="xml">
+            <block id="sms_nestsms_customer_texts" position="inside">
+                <setting id="sms_nestsms_shipped" string="Order Shipped"
+                         help="Text customers when their delivery order is validated (also under Inventory, Text Confirmation)">
+                    <field name="stock_text_confirmation"/>
+                    <div class="content-group" invisible="not stock_text_confirmation">
+                        <div class="row mt16">
+                            <label for="stock_sms_confirmation_template_id" string="Template" class="col-lg-3 o_light_label"/>
+                            <div class="col-lg-9">
+                                <field name="stock_sms_confirmation_template_id" class="w-100" required="stock_text_confirmation"
+                                       context="{'default_model': 'stock.picking'}"/>
+                            </div>
+                        </div>
+                    </div>
+                </setting>
+            </block>
+        </field>
+    </record>
 </odoo>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<odoo>
+<odoo noupdate="1">
+    <!-- noupdate: a template edited from Settings keeps its wording when the module is updated. -->
     <!-- Plain GSM characters only ("Rs." not the rupee sign): one non-GSM character makes
          the whole SMS Unicode, which fits 70 characters per credit instead of 160. -->
     <record id="sms_template_ncm_out_for_delivery" model="sms.template">

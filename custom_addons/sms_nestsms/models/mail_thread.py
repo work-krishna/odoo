@@ -46,6 +46,9 @@ class MailThread(models.AbstractModel):
                     sms_pid_to_number={partner.id: number},
                     author_id=self.env.ref('base.partner_root').id,
                     put_in_queue=True,
+                    # Odoo never notifies the user doing the action: a customer whose own
+                    # checkout or online payment confirms the order would get no text.
+                    notify_author_mention=True,
                 )
         except Exception:
             _logger.exception("Could not queue SMS %s for %s %s", template.display_name, self._name, self.id)

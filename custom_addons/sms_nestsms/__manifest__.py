@@ -2,7 +2,7 @@
 
 {
     'name': "NestSMS",
-    'version': '1.2',
+    'version': '1.3',
     'category': 'Hidden/Tools',
     'summary': "Send every Odoo SMS through NestSMS, on Nepal's domestic routes only.",
     'description': " ",  # Non-empty string to avoid loading the README file.

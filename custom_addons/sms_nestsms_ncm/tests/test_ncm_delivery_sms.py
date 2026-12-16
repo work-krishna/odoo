@@ -1,6 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo.tests import tagged
+from odoo.fields import Command
+from odoo.tests import Form, tagged
 
 from odoo.addons.delivery_ncm.tests.common import NcmCommon
 from odoo.addons.sms_nestsms.tests.common import patch_nestsms
@@ -113,3 +114,42 @@ class TestNcmDeliverySms(NcmCommon):
         self.ncm.ncm_notify_customer_sms = False
         self.picking._ncm_set_current_status('Sent for Delivery')
         self.assertFalse(self._sms())
+
+    def test_installed_with_its_templates(self):
+        company = self.env.company
+        self.assertEqual(company.sms_ncm_out_for_delivery_template_id, self.env.ref('sms_nestsms_ncm.sms_template_ncm_out_for_delivery'))
+        self.assertEqual(company.sms_ncm_failed_attempt_template_id, self.env.ref('sms_nestsms_ncm.sms_template_ncm_delivery_failed'))
+        self.assertEqual(company.sms_ncm_delivered_template_id, self.env.ref('sms_nestsms_ncm.sms_template_ncm_delivered'))
+
+    def test_chosen_templates(self):
+        def template(body):
+            return self.env['sms.template'].create({
+                'name': body, 'model_id': self.env['ir.model']._get_id('stock.picking'), 'body': body,
+            })
+        self.env.company.write({
+            'sms_ncm_out_for_delivery_template_id': template("Coming today").id,
+            'sms_ncm_failed_attempt_template_id': template("Missed you").id,
+            'sms_ncm_delivered_template_id': template("Delivered").id,
+        })
+        for status in ('Sent for Delivery', 'Arrived', 'Sent for Delivery', 'Delivered'):
+            self.picking._ncm_set_current_status(status)
+        self.assertEqual(self._sms().mapped('body'), ["Coming today", "Missed you", "Delivered"])
+
+    def test_settings_choose_delivery_methods(self):
+        """Settings show which NCM delivery methods text their customers, and switch them."""
+        # Opened as the browser does: the tags widget asks for the methods' names too.
+        values = self.env['res.config.settings'].onchange({}, [], {
+            'sms_ncm_carrier_ids': {'fields': {'display_name': {}}},
+        })['value']
+        self.assertIn(self.ncm.id, [command[1] for command in values['sms_ncm_carrier_ids']])
+
+        with Form(self.env['res.config.settings']) as settings:
+            self.assertIn(self.ncm, list(settings.sms_ncm_carrier_ids))
+            settings.sms_ncm_carrier_ids.clear()
+        settings.record.execute()
+        self.assertFalse(self.ncm.ncm_notify_customer_sms)
+        self.picking._ncm_set_current_status('Sent for Delivery')
+        self.assertFalse(self._sms())
+
+        self.env['res.config.settings'].create({'sms_ncm_carrier_ids': [Command.set(self.ncm.ids)]}).execute()
+        self.assertTrue(self.ncm.ncm_notify_customer_sms)

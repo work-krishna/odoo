@@ -2,11 +2,8 @@
 
 from odoo import fields, models
 
-SMS_TEMPLATES = {
-    'out_for_delivery': 'sms_nestsms_ncm.sms_template_ncm_out_for_delivery',
-    'delivered': 'sms_nestsms_ncm.sms_template_ncm_delivered',
-}
-FAILED_ATTEMPT_TEMPLATE = 'sms_nestsms_ncm.sms_template_ncm_delivery_failed'
+# NCM stages the customer is texted about once per parcel (see res_company.TEMPLATES).
+TEXTED_STATES = ('out_for_delivery', 'delivered')
 # Out for delivery, then one of these instead of "Delivered": the attempt failed. NCM shows it
 # as the parcel arriving back at the branch, a hold or a return; it has no "failed" status.
 FAILED_ATTEMPT_STATES = ('in_transit', 'exception', 'returning', 'returned')
@@ -30,7 +27,7 @@ class StockPicking(models.Model):
         res = super()._ncm_set_current_status(status, date=date, **kwargs)
         state = self.ncm_state
         if state != old_state and self.carrier_id.ncm_notify_customer_sms:
-            if state in SMS_TEMPLATES:
+            if state in TEXTED_STATES:
                 self._ncm_sms_customer(state)
             elif old_state == 'out_for_delivery' and state in FAILED_ATTEMPT_STATES:
                 self._ncm_sms_failed_attempt()
@@ -44,7 +41,7 @@ class StockPicking(models.Model):
         if state in sent:
             return
         customer = self.sale_id.partner_id or self._ncm_customer()
-        if self._sms_nestsms_notify(SMS_TEMPLATES[state], customer):
+        if self._sms_nestsms_notify(self.company_id._sms_ncm_template(state), customer):
             self.sudo().ncm_sms_sent_states = ','.join(sorted(sent | {state}))
 
     def _ncm_sms_failed_attempt(self):
@@ -54,5 +51,5 @@ class StockPicking(models.Model):
         if self.ncm_sms_failed_count >= MAX_FAILED_ATTEMPT_TEXTS:
             return
         customer = self.sale_id.partner_id or self._ncm_customer()
-        if self._sms_nestsms_notify(FAILED_ATTEMPT_TEMPLATE, customer):
+        if self._sms_nestsms_notify(self.company_id._sms_ncm_template('failed_attempt'), customer):
             self.sudo().ncm_sms_failed_count += 1
