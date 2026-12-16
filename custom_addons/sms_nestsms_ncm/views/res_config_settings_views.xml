@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.sms.nestsms.ncm</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sms_nestsms.res_config_settings_view_form"/>
+        <field name="priority">14</field>
+        <field name="arch" type="xml">
+            <block id="sms_nestsms_customer_texts" position="inside">
+                <setting id="sms_nestsms_ncm" string="Nepal Can Move Delivery Updates"
+                         help="Text customers when NCM takes their parcel out for delivery, when an attempt fails, and when it is delivered">
+                    <div class="content-group">
+                        <div class="row mt8">
+                            <label for="sms_ncm_carrier_ids" string="Delivery methods" class="col-lg-4 o_light_label"/>
+                            <div class="col-lg-8">
+                                <field name="sms_ncm_carrier_ids" widget="many2many_tags" class="w-100"
+                                       options="{'no_create': True}" placeholder="None: no texts"/>
+                            </div>
+                        </div>
+                        <div invisible="not sms_ncm_carrier_ids">
+                            <div class="row mt8">
+                                <label for="sms_ncm_out_for_delivery_template_id" string="Out for delivery" class="col-lg-4 o_light_label"/>
+                                <div class="col-lg-8">
+                                    <field name="sms_ncm_out_for_delivery_template_id" class="w-100" required="sms_ncm_carrier_ids"
+                                           context="{'default_model': 'stock.picking'}"/>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <label for="sms_ncm_failed_attempt_template_id" string="Attempt failed" class="col-lg-4 o_light_label"/>
+                                <div class="col-lg-8">
+                                    <field name="sms_ncm_failed_attempt_template_id" class="w-100" required="sms_ncm_carrier_ids"
+                                           context="{'default_model': 'stock.picking'}"/>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <label for="sms_ncm_delivered_template_id" string="Delivered" class="col-lg-4 o_light_label"/>
+                                <div class="col-lg-8">
+                                    <field name="sms_ncm_delivered_template_id" class="w-100" required="sms_ncm_carrier_ids"
+                                           context="{'default_model': 'stock.picking'}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </setting>
+            </block>
+        </field>
+    </record>
+</odoo>
