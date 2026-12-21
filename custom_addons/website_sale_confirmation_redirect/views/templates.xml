@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Under the order's addresses, only when the order went through (see the controller's
+         `_is_confirmation_order_placed`): a failed payment keeps its error and buttons alone. -->
+    <template id="confirmation" inherit_id="website_sale.confirmation">
+        <xpath expr="//t[@t-call='website_sale.address_on_checkout']/.." position="after">
+            <div
+                t-if="confirmation_order_placed"
+                class="o_wsale_confirmation_continue d-flex flex-wrap align-items-center column-gap-3 row-gap-2 mt-4"
+                t-att-data-redirect-delay="confirmation_redirect_delay or None"
+                t-att-data-redirect-url="confirmation_redirect_delay and url_for('/') or None"
+            >
+                <a role="button" class="btn btn-primary" href="/shop">Shop more</a>
+                <span t-if="confirmation_redirect_delay" class="o_wsale_confirmation_redirect small text-muted">
+                    Redirecting to the home page in
+                    <span class="o_wsale_confirmation_countdown" t-out="confirmation_redirect_delay"/> s.
+                    <a href="#" role="button" class="o_wsale_confirmation_stay ms-1 text-nowrap">Stay on this page</a>
+                </span>
+            </div>
+        </xpath>
+    </template>
+
+</odoo>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.website.sale.confirmation.redirect</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="website_sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='order_confirmation_setting']/div[hasclass('content-group')]" position="inside">
+                <div class="row mt8">
+                    <label
+                        string="Home Page"
+                        for="confirmation_redirect_delay"
+                        class="o_light_label col-lg-3"
+                    />
+                    <div class="col-lg-9">
+                        after
+                        <field name="confirmation_redirect_delay" class="mx-1" style="width: 50px;"/>
+                        seconds
+                    </div>
+                </div>
+                <div class="text-muted">
+                    The confirmation page has a "Shop more" button, then takes the customer to
+                    the home page. 0: the customer stays on the page.
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
