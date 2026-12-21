@@ -13,7 +13,12 @@ class TestPaymentReceivedSms(AccountTestInvoicingCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env.company.write({'sms_nestsms_api_key': 'nsms_live_test', 'sms_brand_name': 'Flagship-Store'})
+        cls.env.company.write({
+            'sms_nestsms_api_key': 'nsms_live_test',
+            'sms_brand_name': 'Flagship-Store',
+            # On, as in a database without Customer Notifications (sale_order_confirmation turns it off).
+            'sms_notify_payment_received': True,
+        })
         cls.customer = cls.env['res.partner'].create({
             'name': 'Sita Gurung',
             'phone': '+977 984-1234567',

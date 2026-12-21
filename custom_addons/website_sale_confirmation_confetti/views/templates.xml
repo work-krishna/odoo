@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- The "Shop more" block is only there when the order went through -->
+    <template id="confirmation" inherit_id="website_sale.confirmation">
+        <xpath expr="//div[hasclass('o_wsale_confirmation_continue')]" position="attributes">
+            <attribute name="t-att-data-confetti-order">website.confirmation_confetti and order.id or None</attribute>
+        </xpath>
+    </template>
+
+</odoo>

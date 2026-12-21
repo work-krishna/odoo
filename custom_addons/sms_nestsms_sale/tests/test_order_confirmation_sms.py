@@ -13,6 +13,8 @@ class TestOrderConfirmationSms(NestSmsCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # On, as in a database without Customer Notifications (sale_order_confirmation turns it off).
+        cls.company.sms_notify_order_confirmed = True
         cls.product = cls.env['product.product'].create({
             'name': 'Redmi 13 Pro+', 'list_price': 25000.0, 'taxes_id': [Command.clear()],
         })
