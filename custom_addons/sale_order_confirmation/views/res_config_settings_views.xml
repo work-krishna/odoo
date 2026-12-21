@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Website > Settings > Shop: how orders get confirmed. -->
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.sale.order.confirmation</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="website_sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <setting id="order_confirmation_setting" position="after">
+                <setting id="order_confirmation_mode_setting" string="Confirm Orders by Phone"
+                         help="Manual: orders stay “placed” until your team calls the customer, then confirms or cancels them">
+                    <div class="content-group">
+                        <field name="order_confirmation_mode" widget="radio" class="mt8"/>
+                        <div invisible="order_confirmation_mode == 'auto'" class="mt8">
+                            <div class="row">
+                                <label for="order_alert_reminder_minutes" string="Remind every" class="col-lg-4 o_light_label"/>
+                                <div class="col-lg-8"><field name="order_alert_reminder_minutes" class="w-25"/> minutes (0: never)</div>
+                            </div>
+                            <div class="row">
+                                <label for="order_alert_tz" string="Duty time zone" class="col-lg-4 o_light_label"/>
+                                <field name="order_alert_tz" class="col-lg-8"/>
+                            </div>
+                            <button name="action_open_order_alerts" type="object" class="btn-link" icon="oi-arrow-right">
+                                Who gets alerted, and when (<field name="order_alert_count" class="w-auto"/>)
+                            </button>
+                            <br/>
+                            <button name="%(sale_order_confirmation.action_orders_to_confirm)d" type="action"
+                                    class="btn-link" icon="oi-arrow-right" string="Orders to confirm"/>
+                        </div>
+                    </div>
+                </setting>
+                <setting id="order_unreachable_setting" string="Customers Who Can't Be Reached"
+                         invisible="order_confirmation_mode == 'auto'"
+                         help="What happens to orders when calls don't reach the customer">
+                    <div class="content-group">
+                        <field name="order_unreachable_policy" widget="radio" class="mt8"/>
+                        <div invisible="order_unreachable_policy != 'auto'" class="mt8">
+                            <div class="row">
+                                <label for="order_unreachable_attempts" string="After missed calls" class="col-lg-5 o_light_label"/>
+                                <div class="col-lg-7"><field name="order_unreachable_attempts" class="w-25"/> (0: no limit)</div>
+                            </div>
+                            <div class="row">
+                                <label for="order_unreachable_days" string="After waiting days" class="col-lg-5 o_light_label"/>
+                                <div class="col-lg-7"><field name="order_unreachable_days" class="w-25"/> (0: no limit)</div>
+                            </div>
+                            <div class="row">
+                                <label for="order_unreachable_condition" string="Cancel when" class="col-lg-5 o_light_label"/>
+                                <field name="order_unreachable_condition" class="col-lg-7"/>
+                            </div>
+                        </div>
+                    </div>
+                </setting>
+                <setting id="order_self_cancel_setting" string="Customers Cancel Their Orders"
+                         help="Let customers cancel their own orders on the website and in the apps, with a reason">
+                    <div class="content-group">
+                        <field name="order_self_cancel" widget="radio" class="mt8"/>
+                        <button name="%(sale_order_confirmation.action_sale_order_cancel_reason)d" type="action"
+                                class="btn-link mt8" icon="oi-arrow-right" string="Cancellation reasons"/>
+                    </div>
+                </setting>
+            </setting>
+        </field>
+    </record>
+
+    <!-- Customer texts moved to Customer Notifications: hide their old switches. -->
+    <record id="res_config_settings_view_form_hide_customer_sms" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.sale.order.confirmation.sms</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sms_nestsms.res_config_settings_view_form"/>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <block id="sms_nestsms_customer_texts" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </block>
+        </field>
+    </record>
+
+    <record id="res_config_settings_view_form_hide_stock_confirmation" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.sale.order.confirmation.stock</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="stock.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <setting id="stock_move_email" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </setting>
+            <setting id="stock_text_confirmation" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </setting>
+            <setting id="stock_move_email" position="before">
+                <setting id="stock_customer_notifications" string="Customer Notifications"
+                         help="The delivery email and text are now the “Order packed” stage of Customer Notifications">
+                    <button name="%(customer_notification.action_server_customer_notification_rule)d" type="action"
+                            class="btn-link" icon="oi-arrow-right" string="Choose what customers get"
+                            groups="base.group_system"/>
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>

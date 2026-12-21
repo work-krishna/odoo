@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- What each stage sends: the list staff edit. -->
+    <record id="customer_notification_rule_view_list" model="ir.ui.view">
+        <field name="name">customer.notification.rule.list</field>
+        <field name="model">customer.notification.rule</field>
+        <field name="arch" type="xml">
+            <list string="Customer Notifications" editable="bottom" create="false" delete="false"
+                  default_order="sequence, id">
+                <header>
+                    <button name="action_reset_to_default" type="object" string="Reset to Default"
+                            confirm="Put the selected stages back to the channels, templates and texts they came with?"/>
+                </header>
+                <field name="sequence" column_invisible="True"/>
+                <field name="stage_model" column_invisible="True"/>
+                <field name="category" string="Group" optional="show"/>
+                <field name="stage_id" string="Stage" readonly="1" options="{'no_open': True}"/>
+                <field name="description" optional="hide"/>
+                <field name="email" string="Email" widget="boolean_toggle"/>
+                <field name="mail_template_id" optional="show" readonly="not email"
+                       placeholder="Default" context="{'default_model': stage_model}"/>
+                <field name="sms" string="SMS" widget="boolean_toggle"/>
+                <field name="sms_template_id" optional="show" readonly="not sms" required="sms"
+                       context="{'default_model': stage_model}"/>
+                <field name="app" string="App" widget="boolean_toggle"/>
+                <field name="app_title" optional="show" readonly="not app" required="app"/>
+                <field name="app_body" optional="hide" readonly="not app" required="app"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="customer_notification_rule_view_search" model="ir.ui.view">
+        <field name="name">customer.notification.rule.search</field>
+        <field name="model">customer.notification.rule</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="stage_id"/>
+                <field name="category"/>
+                <filter string="Sending something" name="sending" domain="['|', '|', ('email', '=', True), ('sms', '=', True), ('app', '=', True)]"/>
+                <filter string="Silent" name="silent" domain="[('email', '=', False), ('sms', '=', False), ('app', '=', False)]"/>
+                <separator/>
+                <filter string="Company" name="group_company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_customer_notification_rule" model="ir.actions.act_window">
+        <field name="name">Customer Notifications</field>
+        <field name="res_model">customer.notification.rule</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="customer_notification_rule_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No stages yet</p>
+            <p>Modules that tell customers about their orders add their stages here.</p>
+        </field>
+    </record>
+
+    <!-- Opened from settings and menus: creates the missing rows first. -->
+    <record id="action_server_customer_notification_rule" model="ir.actions.server">
+        <field name="name">Customer Notifications</field>
+        <field name="model_id" ref="model_customer_notification_rule"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_rules()</field>
+    </record>
+
+    <!-- Stages: technical. -->
+    <record id="customer_notification_stage_view_list" model="ir.ui.view">
+        <field name="name">customer.notification.stage.list</field>
+        <field name="model">customer.notification.stage</field>
+        <field name="arch" type="xml">
+            <list string="Stages">
+                <field name="sequence" widget="handle"/>
+                <field name="category"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="model"/>
+                <field name="max_per_record"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="customer_notification_stage_view_form" model="ir.ui.view">
+        <field name="name">customer.notification.stage.form</field>
+        <field name="model">customer.notification.stage</field>
+        <field name="arch" type="xml">
+            <form string="Stage">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="code"/>
+                            <field name="category"/>
+                            <field name="model"/>
+                            <field name="max_per_record"/>
+                            <field name="email_layout_xmlid"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group string="Defaults for new companies">
+                            <field name="default_email"/>
+                            <field name="default_mail_template_id"/>
+                            <field name="default_sms"/>
+                            <field name="default_sms_template_id"/>
+                            <field name="default_app"/>
+                            <field name="default_app_title"/>
+                            <field name="default_app_body"/>
+                        </group>
+                    </group>
+                    <field name="description" placeholder="When this stage happens..."/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_customer_notification_stage" model="ir.actions.act_window">
+        <field name="name">Notification Stages</field>
+        <field name="res_model">customer.notification.stage</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <!-- History of everything sent. -->
+    <record id="customer_notification_log_view_list" model="ir.ui.view">
+        <field name="name">customer.notification.log.list</field>
+        <field name="model">customer.notification.log</field>
+        <field name="arch" type="xml">
+            <list string="Customer Notifications Sent" create="false" edit="false"
+                  decoration-muted="state == 'skipped'" decoration-danger="state == 'failed'"
+                  decoration-info="state == 'queued'">
+                <header>
+                    <button name="action_send_again" type="object" string="Send Again"
+                            groups="base.group_system"/>
+                </header>
+                <field name="create_date" string="Date"/>
+                <field name="record_name"/>
+                <field name="stage_id"/>
+                <field name="channel"/>
+                <field name="partner_id"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'sent'" decoration-info="state == 'queued'"
+                       decoration-danger="state == 'failed'"/>
+                <field name="note" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="customer_notification_log_view_form" model="ir.ui.view">
+        <field name="name">customer.notification.log.form</field>
+        <field name="model">customer.notification.log</field>
+        <field name="arch" type="xml">
+            <form string="Customer Notification" create="false" edit="false">
+                <header>
+                    <button name="action_send_again" type="object" string="Send Again" groups="base.group_system"/>
+                    <field name="state" widget="statusbar" statusbar_visible="queued,sent"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_document" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                                string="Document"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="stage_id"/>
+                            <field name="channel"/>
+                            <field name="partner_id"/>
+                            <field name="record_name"/>
+                        </group>
+                        <group>
+                            <field name="create_date" string="Queued On"/>
+                            <field name="date_sent"/>
+                            <field name="mail_template_id" invisible="channel != 'email'"/>
+                            <field name="sms_template_id" invisible="channel != 'sms'"/>
+                            <field name="app_notification_id" invisible="channel != 'app'"/>
+                            <field name="attempts" invisible="channel != 'app'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <field name="note"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="customer_notification_log_view_search" model="ir.ui.view">
+        <field name="name">customer.notification.log.search</field>
+        <field name="model">customer.notification.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="record_name"/>
+                <field name="partner_id"/>
+                <field name="stage_id"/>
+                <filter string="Email" name="email" domain="[('channel', '=', 'email')]"/>
+                <filter string="SMS" name="sms" domain="[('channel', '=', 'sms')]"/>
+                <filter string="App" name="app" domain="[('channel', '=', 'app')]"/>
+                <separator/>
+                <filter string="Failed" name="failed" domain="[('state', '=', 'failed')]"/>
+                <filter string="Not sent" name="skipped" domain="[('state', '=', 'skipped')]"/>
+                <filter string="Queued" name="queued" domain="[('state', '=', 'queued')]"/>
+                <separator/>
+                <filter string="Stage" name="group_stage" context="{'group_by': 'stage_id'}"/>
+                <filter string="Channel" name="group_channel" context="{'group_by': 'channel'}"/>
+                <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_customer_notification_log" model="ir.actions.act_window">
+        <field name="name">Notifications Sent</field>
+        <field name="res_model">customer.notification.log</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="customer_notification_log_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing sent yet</p>
+            <p>Every email, SMS and app notification sent to customers about their orders shows up here.</p>
+        </field>
+    </record>
+
+</odoo>

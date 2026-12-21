@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Nepal Can Move's progress, as customer notification stages. Each company's choice of
+         channels lives in customer.notification.rule; these defaults only seed it. -->
+    <record id="stage_ncm_picked_up" model="customer.notification.stage">
+        <field name="name">Picked up by the courier</field>
+        <field name="code">ncm_picked_up</field>
+        <field name="category">Delivery</field>
+        <field name="sequence">45</field>
+        <field name="model">stock.picking</field>
+        <field name="description">Nepal Can Move picked the parcel up from us.</field>
+        <field name="default_email" eval="False"/>
+        <field name="default_mail_template_id" ref="mail_template_ncm_picked_up"/>
+        <field name="default_sms" eval="False"/>
+        <field name="default_sms_template_id" ref="sms_template_ncm_picked_up"/>
+        <field name="default_app" eval="True"/>
+        <field name="default_app_title">Order {{ object.sale_id.name or object.origin }} picked up</field>
+        <field name="default_app_body">Nepal Can Move has picked up your parcel.</field>
+    </record>
+
+    <record id="stage_ncm_in_transit" model="customer.notification.stage">
+        <field name="name">On the way</field>
+        <field name="code">ncm_in_transit</field>
+        <field name="category">Delivery</field>
+        <field name="sequence">50</field>
+        <field name="model">stock.picking</field>
+        <field name="description">Nepal Can Move dispatched the parcel towards the branch that delivers it (not sent when that is the pickup branch).</field>
+        <field name="default_email" eval="False"/>
+        <field name="default_mail_template_id" ref="mail_template_ncm_in_transit"/>
+        <field name="default_sms" eval="False"/>
+        <field name="default_sms_template_id" ref="sms_template_ncm_in_transit"/>
+        <field name="default_app" eval="True"/>
+        <field name="default_app_title">Order {{ object.sale_id.name or object.origin }} on its way</field>
+        <field name="default_app_body">Your parcel is on its way{{ (' to the ' + object.ncm_dest_branch_id.name.title() + ' branch') if object.ncm_dest_branch_id else '' }}.</field>
+    </record>
+
+    <record id="stage_ncm_arrived" model="customer.notification.stage">
+        <field name="name">Arrived at the delivery branch</field>
+        <field name="code">ncm_arrived</field>
+        <field name="category">Delivery</field>
+        <field name="sequence">55</field>
+        <field name="model">stock.picking</field>
+        <field name="description">Door delivery: the parcel reached the Nepal Can Move branch that delivers it.</field>
+        <field name="default_email" eval="False"/>
+        <field name="default_mail_template_id" ref="mail_template_ncm_arrived"/>
+        <field name="default_sms" eval="False"/>
+        <field name="default_sms_template_id" ref="sms_template_ncm_arrived"/>
+        <field name="default_app" eval="True"/>
+        <field name="default_app_title">Order {{ object.sale_id.name or object.origin }} reached your area</field>
+        <field name="default_app_body">Your parcel reached the Nepal Can Move{{ (' ' + object.ncm_dest_branch_id.name.title()) if object.ncm_dest_branch_id else '' }} branch. It will be out for delivery soon.</field>
+    </record>
+
+    <record id="stage_ncm_ready_to_collect" model="customer.notification.stage">
+        <field name="name">Ready to collect at the branch</field>
+        <field name="code">ncm_ready_to_collect</field>
+        <field name="category">Delivery</field>
+        <field name="sequence">56</field>
+        <field name="model">stock.picking</field>
+        <field name="description">Collect-at-branch delivery: the parcel is at the customer's Nepal Can Move branch.</field>
+        <field name="default_email" eval="True"/>
+        <field name="default_mail_template_id" ref="mail_template_ncm_ready_to_collect"/>
+        <field name="default_sms" eval="True"/>
+        <field name="default_sms_template_id" ref="sms_template_ncm_ready_to_collect"/>
+        <field name="default_app" eval="True"/>
+        <field name="default_app_title">Order {{ object.sale_id.name or object.origin }} ready to collect</field>
+        <field name="default_app_body">Your parcel is ready to collect at the Nepal Can Move{{ (' ' + object.ncm_dest_branch_id.name.title()) if object.ncm_dest_branch_id else '' }} branch.</field>
+    </record>
+
+    <record id="stage_ncm_out_for_delivery" model="customer.notification.stage">
+        <field name="name">Out for delivery</field>
+        <field name="code">ncm_out_for_delivery</field>
+        <field name="category">Delivery</field>
+        <field name="sequence">60</field>
+        <field name="model">stock.picking</field>
+        <field name="description">Nepal Can Move's rider is bringing the parcel today.</field>
+        <field name="default_email" eval="True"/>
+        <field name="default_mail_template_id" ref="mail_template_ncm_out_for_delivery"/>
+        <field name="default_sms" eval="True"/>
+        <field name="default_sms_template_id" ref="sms_nestsms_ncm.sms_template_ncm_out_for_delivery"/>
+        <field name="default_app" eval="True"/>
+        <field name="default_app_title">Order {{ object.sale_id.name or object.origin }} out for delivery</field>
+        <field name="default_app_body">Your parcel is out for delivery today.{{ (' Please keep Rs. ' + ('%.2f' % object.ncm_cod_amount) + ' ready.') if object.ncm_cod_amount else '' }}</field>
+    </record>
+
+    <record id="stage_ncm_failed_attempt" model="customer.notification.stage">
+        <field name="name">Delivery attempt failed</field>
+        <field name="code">ncm_failed_attempt</field>
+        <field name="category">Delivery</field>
+        <field name="sequence">65</field>
+        <field name="model">stock.picking</field>
+        <field name="description">The parcel went out for delivery but came back (NCM has no "failed" status). At most 3 per parcel.</field>
+        <field name="max_per_record">3</field>
+        <field name="default_email" eval="False"/>
+        <field name="default_mail_template_id" ref="mail_template_ncm_failed_attempt"/>
+        <field name="default_sms" eval="True"/>
+        <field name="default_sms_template_id" ref="sms_nestsms_ncm.sms_template_ncm_delivery_failed"/>
+        <field name="default_app" eval="True"/>
+        <field name="default_app_title">We couldn't deliver order {{ object.sale_id.name or object.origin }}</field>
+        <field name="default_app_body">Nepal Can Move couldn't deliver your parcel today. They will try again: please keep your phone reachable.</field>
+    </record>
+
+    <record id="stage_ncm_delivered" model="customer.notification.stage">
+        <field name="name">Delivered</field>
+        <field name="code">ncm_delivered</field>
+        <field name="category">Delivery</field>
+        <field name="sequence">70</field>
+        <field name="model">stock.picking</field>
+        <field name="description">Nepal Can Move delivered the parcel (or the customer collected it at the branch).</field>
+        <field name="default_email" eval="True"/>
+        <field name="default_mail_template_id" ref="mail_template_ncm_delivered"/>
+        <field name="default_sms" eval="True"/>
+        <field name="default_sms_template_id" ref="sms_nestsms_ncm.sms_template_ncm_delivered"/>
+        <field name="default_app" eval="True"/>
+        <field name="default_app_title">Order {{ object.sale_id.name or object.origin }} delivered</field>
+        <field name="default_app_body">Your parcel has been delivered. Thank you for shopping with us!</field>
+    </record>
+
+    <record id="stage_ncm_returning" model="customer.notification.stage">
+        <field name="name">Returning to the shop</field>
+        <field name="code">ncm_returning</field>
+        <field name="category">Delivery</field>
+        <field name="sequence">75</field>
+        <field name="model">stock.picking</field>
+        <field name="description">Nepal Can Move is returning the parcel to us. Off by default: staff usually call the customer first.</field>
+        <field name="default_email" eval="False"/>
+        <field name="default_mail_template_id" ref="mail_template_ncm_returning"/>
+        <field name="default_sms" eval="False"/>
+        <field name="default_sms_template_id" ref="sms_template_ncm_returning"/>
+        <field name="default_app" eval="False"/>
+        <field name="default_app_title">Order {{ object.sale_id.name or object.origin }} being returned</field>
+        <field name="default_app_body">Your parcel couldn't be delivered and is being returned to us. We will contact you.</field>
+    </record>
+
+</odoo>

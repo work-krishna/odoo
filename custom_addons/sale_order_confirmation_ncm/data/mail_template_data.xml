@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- noupdate: templates edited from Customer Notifications keep their wording on updates. -->
+    <record id="mail_template_ncm_picked_up" model="mail.template">
+        <field name="name">NCM: parcel picked up</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="description">Sent when Nepal Can Move picks up the parcel (Customer Notifications: Picked up by the courier)</field>
+        <field name="subject">Your order {{ object.sale_id.name or object.origin or object.name }} is with Nepal Can Move</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="partner_to">{{ (object.sale_id.partner_id or object.partner_id).id }}</field>
+        <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+        <field name="lang">{{ (object.sale_id.partner_id or object.partner_id).lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px; padding: 0px;">
+        Hello <t t-out="object.sale_id.partner_id.name or object.partner_id.parent_id.name or object.partner_id.name or ''">Sita</t>,
+        <br/><br/>
+        Nepal Can Move has picked up your order <strong t-out="object.sale_id.name or object.origin or ''">S00042</strong>. We will let you know when it is on its way to you.
+        <br/><br/>
+        <t t-if="object.sale_id">
+            <a t-att-href="object.sale_id.get_base_url() + object.sale_id.get_portal_url()"
+               style="background-color: #875A7B; padding: 8px 16px; text-decoration: none; color: #fff; border-radius: 5px;">
+                Track your order
+            </a>
+            <br/><br/>
+        </t>
+        Thank you for shopping with <t t-out="object.company_id.name or ''">us</t>.
+    </p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_ncm_in_transit" model="mail.template">
+        <field name="name">NCM: parcel on its way</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="description">Sent when Nepal Can Move dispatches the parcel to the delivery branch (Customer Notifications: On the way)</field>
+        <field name="subject">Your order {{ object.sale_id.name or object.origin or object.name }} is on its way</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="partner_to">{{ (object.sale_id.partner_id or object.partner_id).id }}</field>
+        <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+        <field name="lang">{{ (object.sale_id.partner_id or object.partner_id).lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px; padding: 0px;">
+        Hello <t t-out="object.sale_id.partner_id.name or object.partner_id.parent_id.name or object.partner_id.name or ''">Sita</t>,
+        <br/><br/>
+        Your order <strong t-out="object.sale_id.name or object.origin or ''">S00042</strong> is on its way<t t-if="object.ncm_dest_branch_id"> to the Nepal Can Move <t t-out="object.ncm_dest_branch_id.name.title() if object.ncm_dest_branch_id else ''">Pokhara</t> branch</t>.
+        <br/><br/>
+        <t t-if="object.sale_id">
+            <a t-att-href="object.sale_id.get_base_url() + object.sale_id.get_portal_url()"
+               style="background-color: #875A7B; padding: 8px 16px; text-decoration: none; color: #fff; border-radius: 5px;">
+                Track your order
+            </a>
+            <br/><br/>
+        </t>
+        Thank you for shopping with <t t-out="object.company_id.name or ''">us</t>.
+    </p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_ncm_arrived" model="mail.template">
+        <field name="name">NCM: parcel at the delivery branch</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="description">Sent when the parcel reaches the Nepal Can Move branch that delivers it (Customer Notifications: Arrived at the delivery branch)</field>
+        <field name="subject">Your order {{ object.sale_id.name or object.origin or object.name }} has reached your area</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="partner_to">{{ (object.sale_id.partner_id or object.partner_id).id }}</field>
+        <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+        <field name="lang">{{ (object.sale_id.partner_id or object.partner_id).lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px; padding: 0px;">
+        Hello <t t-out="object.sale_id.partner_id.name or object.partner_id.parent_id.name or object.partner_id.name or ''">Sita</t>,
+        <br/><br/>
+        Your order <strong t-out="object.sale_id.name or object.origin or ''">S00042</strong> has reached the Nepal Can Move <t t-if="object.ncm_dest_branch_id"><t t-out="object.ncm_dest_branch_id.name.title() if object.ncm_dest_branch_id else ''">Pokhara</t> </t>branch. It will be out for delivery soon.
+        <br/><br/>
+        <t t-if="object.sale_id">
+            <a t-att-href="object.sale_id.get_base_url() + object.sale_id.get_portal_url()"
+               style="background-color: #875A7B; padding: 8px 16px; text-decoration: none; color: #fff; border-radius: 5px;">
+                Track your order
+            </a>
+            <br/><br/>
+        </t>
+        Thank you for shopping with <t t-out="object.company_id.name or ''">us</t>.
+    </p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_ncm_ready_to_collect" model="mail.template">
+        <field name="name">NCM: parcel ready to collect</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="description">Sent when a collect-at-branch parcel reaches its Nepal Can Move branch (Customer Notifications: Ready to collect at the branch)</field>
+        <field name="subject">Your order {{ object.sale_id.name or object.origin or object.name }} is ready to collect</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="partner_to">{{ (object.sale_id.partner_id or object.partner_id).id }}</field>
+        <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+        <field name="lang">{{ (object.sale_id.partner_id or object.partner_id).lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px; padding: 0px;">
+        Hello <t t-out="object.sale_id.partner_id.name or object.partner_id.parent_id.name or object.partner_id.name or ''">Sita</t>,
+        <br/><br/>
+        Your order <strong t-out="object.sale_id.name or object.origin or ''">S00042</strong> is ready to collect at the Nepal Can Move <t t-if="object.ncm_dest_branch_id"><t t-out="object.ncm_dest_branch_id.name.title() if object.ncm_dest_branch_id else ''">Pokhara</t> </t>branch.
+        <t t-if="object.ncm_dest_branch_id.address"><br/>Address: <t t-out="object.ncm_dest_branch_id.address or ''">Lakeside</t></t>
+        <t t-if="object.ncm_dest_branch_id.phone"><br/>Phone: <t t-out="object.ncm_dest_branch_id.phone or ''">061-000000</t></t>
+        <br/>
+        <t t-if="object.ncm_cod_amount">
+            Please keep <strong t-out="format_amount(object.ncm_cod_amount, object.company_id.currency_id) or ''">Rs. 25,150.00</strong> ready to pay.
+        </t>
+        <br/><br/>
+        <t t-if="object.sale_id">
+            <a t-att-href="object.sale_id.get_base_url() + object.sale_id.get_portal_url()"
+               style="background-color: #875A7B; padding: 8px 16px; text-decoration: none; color: #fff; border-radius: 5px;">
+                Track your order
+            </a>
+            <br/><br/>
+        </t>
+        Thank you for shopping with <t t-out="object.company_id.name or ''">us</t>.
+    </p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_ncm_out_for_delivery" model="mail.template">
+        <field name="name">NCM: parcel out for delivery</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="description">Sent when Nepal Can Move sends the parcel out for delivery (Customer Notifications: Out for delivery)</field>
+        <field name="subject">Your order {{ object.sale_id.name or object.origin or object.name }} is out for delivery</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="partner_to">{{ (object.sale_id.partner_id or object.partner_id).id }}</field>
+        <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+        <field name="lang">{{ (object.sale_id.partner_id or object.partner_id).lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px; padding: 0px;">
+        Hello <t t-out="object.sale_id.partner_id.name or object.partner_id.parent_id.name or object.partner_id.name or ''">Sita</t>,
+        <br/><br/>
+        Nepal Can Move is delivering your order <strong t-out="object.sale_id.name or object.origin or ''">S00042</strong> today.
+        <t t-if="object.ncm_cod_amount">
+            Please keep <strong t-out="format_amount(object.ncm_cod_amount, object.company_id.currency_id) or ''">Rs. 25,150.00</strong> ready to pay.
+        </t>
+        <br/><br/>
+        <t t-if="object.sale_id">
+            <a t-att-href="object.sale_id.get_base_url() + object.sale_id.get_portal_url()"
+               style="background-color: #875A7B; padding: 8px 16px; text-decoration: none; color: #fff; border-radius: 5px;">
+                Track your order
+            </a>
+            <br/><br/>
+        </t>
+        Thank you for shopping with <t t-out="object.company_id.name or ''">us</t>.
+    </p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_ncm_failed_attempt" model="mail.template">
+        <field name="name">NCM: delivery attempt failed</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="description">Sent when a delivery attempt fails and the parcel goes back to the branch (Customer Notifications: Delivery attempt failed)</field>
+        <field name="subject">We couldn't deliver your order {{ object.sale_id.name or object.origin or object.name }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="partner_to">{{ (object.sale_id.partner_id or object.partner_id).id }}</field>
+        <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+        <field name="lang">{{ (object.sale_id.partner_id or object.partner_id).lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px; padding: 0px;">
+        Hello <t t-out="object.sale_id.partner_id.name or object.partner_id.parent_id.name or object.partner_id.name or ''">Sita</t>,
+        <br/><br/>
+        Nepal Can Move couldn't deliver your order <strong t-out="object.sale_id.name or object.origin or ''">S00042</strong> today. They will try again: please keep your phone reachable, or reply to this email to arrange the delivery.
+        <br/><br/>
+        <t t-if="object.sale_id">
+            <a t-att-href="object.sale_id.get_base_url() + object.sale_id.get_portal_url()"
+               style="background-color: #875A7B; padding: 8px 16px; text-decoration: none; color: #fff; border-radius: 5px;">
+                Track your order
+            </a>
+            <br/><br/>
+        </t>
+        Thank you for shopping with <t t-out="object.company_id.name or ''">us</t>.
+    </p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_ncm_delivered" model="mail.template">
+        <field name="name">NCM: parcel delivered</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="description">Sent when Nepal Can Move delivers the parcel (Customer Notifications: Delivered)</field>
+        <field name="subject">Your order {{ object.sale_id.name or object.origin or object.name }} was delivered</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="partner_to">{{ (object.sale_id.partner_id or object.partner_id).id }}</field>
+        <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+        <field name="lang">{{ (object.sale_id.partner_id or object.partner_id).lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px; padding: 0px;">
+        Hello <t t-out="object.sale_id.partner_id.name or object.partner_id.parent_id.name or object.partner_id.name or ''">Sita</t>,
+        <br/><br/>
+        Your order <strong t-out="object.sale_id.name or object.origin or ''">S00042</strong> has been delivered. If anything is wrong with it, just reply to this email.
+        <br/><br/>
+        <t t-if="object.sale_id">
+            <a t-att-href="object.sale_id.get_base_url() + object.sale_id.get_portal_url()"
+               style="background-color: #875A7B; padding: 8px 16px; text-decoration: none; color: #fff; border-radius: 5px;">
+                Track your order
+            </a>
+            <br/><br/>
+        </t>
+        Thank you for shopping with <t t-out="object.company_id.name or ''">us</t>.
+    </p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_ncm_returning" model="mail.template">
+        <field name="name">NCM: parcel returning</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="description">Sent when Nepal Can Move returns the parcel to the shop (Customer Notifications: Returning to the shop)</field>
+        <field name="subject">Your order {{ object.sale_id.name or object.origin or object.name }} is being returned</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="partner_to">{{ (object.sale_id.partner_id or object.partner_id).id }}</field>
+        <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+        <field name="lang">{{ (object.sale_id.partner_id or object.partner_id).lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px; padding: 0px;">
+        Hello <t t-out="object.sale_id.partner_id.name or object.partner_id.parent_id.name or object.partner_id.name or ''">Sita</t>,
+        <br/><br/>
+        Your order <strong t-out="object.sale_id.name or object.origin or ''">S00042</strong> couldn't be delivered and is on its way back to us. We will contact you to arrange it; you can also reply to this email.
+        <br/><br/>
+        <t t-if="object.sale_id">
+            <a t-att-href="object.sale_id.get_base_url() + object.sale_id.get_portal_url()"
+               style="background-color: #875A7B; padding: 8px 16px; text-decoration: none; color: #fff; border-radius: 5px;">
+                Track your order
+            </a>
+            <br/><br/>
+        </t>
+        Thank you for shopping with <t t-out="object.company_id.name or ''">us</t>.
+    </p>
+</div>
+        </field>
+    </record>
+
+</odoo>

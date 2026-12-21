@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_orders_to_confirm" name="To Confirm"
+              parent="sale.sale_order_menu" action="action_orders_to_confirm"
+              groups="sales_team.group_sale_salesman" sequence="5"/>
+
+    <menuitem id="menu_order_confirmation_config" name="Order Confirmation"
+              parent="sale.menu_sale_config" groups="sales_team.group_sale_manager" sequence="40">
+        <menuitem id="menu_order_alerts" name="Order Alerts" action="action_sale_confirmation_alert" sequence="10"/>
+        <menuitem id="menu_confirm_methods" name="Confirmation Methods" action="action_sale_order_confirm_method" sequence="20"/>
+        <menuitem id="menu_cancel_reasons" name="Cancellation Reasons" action="action_sale_order_cancel_reason" sequence="30"/>
+        <menuitem id="menu_customer_notifications" name="Customer Notifications"
+                  action="customer_notification.action_server_customer_notification_rule" sequence="40"
+                  groups="base.group_system"/>
+        <menuitem id="menu_customer_notifications_sent" name="Notifications Sent"
+                  action="customer_notification.action_customer_notification_log" sequence="50"/>
+    </menuitem>
+</odoo>

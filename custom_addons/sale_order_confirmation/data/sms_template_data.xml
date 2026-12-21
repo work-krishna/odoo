@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- noupdate: templates edited from Customer Notifications keep their wording on updates. -->
+    <!-- Plain GSM characters only ("Rs." not the rupee sign): one non-GSM character makes the
+         whole SMS Unicode, 70 characters per credit instead of 160. Order updates only, no offers. -->
+    <record id="sms_template_order_placed" model="sms.template">
+        <field name="name">Order: Placed</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="body">{{ object.company_id.sms_brand_name or object.company_id.name }}: We received your order {{ object.name }} (Rs. {{ '%.2f' % object.amount_total }}). {{ 'We will call you shortly to confirm it.' if object.confirmation_state == 'pending' else 'It will be confirmed once your payment is confirmed.' }}</field>
+    </record>
+
+    <record id="sms_template_order_call_missed" model="sms.template">
+        <field name="name">Order: We Tried to Call</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="body">{{ object.company_id.sms_brand_name or object.company_id.name }}: We tried to call you to confirm your order {{ object.name }}. {{ ('Please call us on ' + object.company_id.phone + '.') if object.company_id.phone else 'Please keep your phone reachable.' }}</field>
+    </record>
+
+    <record id="sms_template_order_cancelled" model="sms.template">
+        <field name="name">Order: Cancelled</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="body">{{ object.company_id.sms_brand_name or object.company_id.name }}: Your order {{ object.name }} has been cancelled.{{ (' ' + object.customer_cancel_message) if object.customer_cancel_message else '' }}{{ ' Your payment will be refunded.' if object.confirmation_paid_online else '' }}</field>
+    </record>
+
+    <record id="sms_template_order_packed" model="sms.template">
+        <field name="name">Delivery: Order Packed</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="body">{{ object.company_id.sms_brand_name or object.company_id.name }}: Your order {{ object.sale_id.name or object.origin or object.name }} is packed and ready for dispatch.</field>
+    </record>
+</odoo>

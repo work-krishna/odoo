@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- noupdate: templates edited from Customer Notifications keep their wording on updates. -->
+
+    <record id="mail_template_order_placed" model="mail.template">
+        <field name="name">Order: Placed</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="subject">{{ object.company_id.name }}: we received your order {{ object.name }}</field>
+        <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="use_default_to" eval="True"/>
+        <field name="description">Sent when a customer places an order that still has to be confirmed (by a call, or by the payment)</field>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px; padding: 0px;">
+        Hello <t t-out="object.partner_id.name or ''">Sita</t>,
+        <br/><br/>
+        Thank you for your order <strong t-out="object.name or ''">S00042</strong>
+        (<t t-out="format_amount(object.amount_total, object.currency_id) or ''">Rs. 25,150.00</t>). We have received it.
+        <br/><br/>
+        <t t-if="object.confirmation_state == 'pending'">
+            Our team will call you<t t-if="object.partner_id.phone"> on <strong t-out="object.partner_id.phone">9801234567</strong></t>
+            to confirm it before we pack it. Please keep your phone reachable.
+        </t>
+        <t t-else="">
+            It will be confirmed as soon as your payment is confirmed.
+        </t>
+        <br/><br/>
+        <a t-att-href="object.get_base_url() + object.get_portal_url()"
+           style="background-color: #875A7B; padding: 8px 16px; text-decoration: none; color: #fff; border-radius: 5px;">
+            View your order
+        </a>
+        <br/><br/>
+        Thank you for shopping with <t t-out="object.company_id.name or ''">us</t>.
+    </p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="mail_template_order_call_missed" model="mail.template">
+        <field name="name">Order: We Tried to Call</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="subject">{{ object.company_id.name }}: we tried to call you about order {{ object.name }}</field>
+        <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="use_default_to" eval="True"/>
+        <field name="description">Sent when staff log a call that didn't reach the customer</field>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px; padding: 0px;">
+        Hello <t t-out="object.partner_id.name or ''">Sita</t>,
+        <br/><br/>
+        We tried to call you<t t-if="object.partner_id.phone"> on <strong t-out="object.partner_id.phone">9801234567</strong></t>
+        to confirm your order <strong t-out="object.name or ''">S00042</strong>, but couldn't reach you.
+        <br/><br/>
+        Please keep your phone reachable<t t-if="object.company_id.phone">, or call us on <strong t-out="object.company_id.phone">01-5970000</strong></t>,
+        so we can confirm your order and send it to you.
+        <br/><br/>
+        Thank you,<br/>
+        <t t-out="object.company_id.name or ''">Your shop</t>
+    </p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="mail_template_order_cancelled" model="mail.template">
+        <field name="name">Order: Cancelled</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="subject">{{ object.company_id.name }}: your order {{ object.name }} has been cancelled</field>
+        <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="use_default_to" eval="True"/>
+        <field name="description">Sent when an order is cancelled, with the reason as the customer should read it</field>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px; padding: 0px;">
+        Hello <t t-out="object.partner_id.name or ''">Sita</t>,
+        <br/><br/>
+        Your order <strong t-out="object.name or ''">S00042</strong>
+        (<t t-out="format_amount(object.amount_total, object.currency_id) or ''">Rs. 25,150.00</t>) has been cancelled.
+        <t t-if="object.customer_cancel_message">
+            <br/><br/>
+            <strong>Reason:</strong> <t t-out="object.customer_cancel_message">The item is out of stock.</t>
+        </t>
+        <t t-if="object.confirmation_paid_online">
+            <br/><br/>
+            You paid this order online: we will refund your payment.
+        </t>
+        <br/><br/>
+        If you have any question<t t-if="object.company_id.phone">, call us on <strong t-out="object.company_id.phone">01-5970000</strong> or</t>
+        reply to this email.
+        <br/><br/>
+        Thank you,<br/>
+        <t t-out="object.company_id.name or ''">Your shop</t>
+    </p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="mail_template_order_packed" model="mail.template">
+        <field name="name">Delivery: Order Packed</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="subject">{{ object.company_id.name }}: your order {{ object.sale_id.name or object.origin or object.name }} is packed</field>
+        <field name="email_from">{{ (object.sale_id.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="partner_to">{{ (object.sale_id.partner_id or object.partner_id).id }}</field>
+        <field name="description">Sent when the delivery order is validated: the parcel is packed and ready to go</field>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px; padding: 0px;">
+        Hello <t t-out="object.sale_id.partner_id.name or object.partner_id.name or ''">Sita</t>,
+        <br/><br/>
+        Your order <strong t-out="object.sale_id.name or object.origin or ''">S00042</strong> is packed and ready for dispatch.
+        <t t-if="object.carrier_id">
+            <t t-out="object.carrier_id.name">Nepal Can Move</t> will take it to you.
+        </t>
+        <br/><br/>
+        <t t-if="object.sale_id">
+            <a t-att-href="object.sale_id.get_base_url() + object.sale_id.get_portal_url()"
+               style="background-color: #875A7B; padding: 8px 16px; text-decoration: none; color: #fff; border-radius: 5px;">
+                Track your order
+            </a>
+            <br/><br/>
+        </t>
+        Thank you for shopping with <t t-out="object.company_id.name or ''">us</t>.
+    </p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <!-- To staff, not customers: a new order waits for their call. -->
+    <record id="mail_template_order_to_confirm" model="mail.template">
+        <field name="name">Order: To Confirm (staff alert)</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="subject">{{ ctx.get('order_alert_reminder') and 'Still waiting' or 'New order to confirm' }}: {{ object.name }}, {{ object.partner_id.name }}, {{ format_amount(object.amount_total, object.currency_id) }}</field>
+        <!-- Staff only: the recipients are given when sending, never the customer. -->
+        <field name="use_default_to" eval="False"/>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="description">Sent to the staff on duty when an order waits for a call to confirm it</field>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px; padding: 0px;">
+        <t t-if="ctx.get('order_alert_reminder')">
+            Order <strong t-out="object.name or ''">S00042</strong> is still waiting for a call
+            (<t t-out="object.confirmation_waiting or ''">45 min</t>).
+        </t>
+        <t t-else="">
+            A new order waits for a call to confirm it.
+        </t>
+    </p>
+    <table style="margin-top: 12px; font-size: 13px;">
+        <tr><td style="padding-right: 12px;">Order</td><td><strong t-out="object.name or ''">S00042</strong></td></tr>
+        <tr><td style="padding-right: 12px;">Customer</td><td t-out="object.partner_id.name or ''">Sita Sharma</td></tr>
+        <tr><td style="padding-right: 12px;">Phone</td>
+            <td><a t-att-href="'tel:%s' % (object.partner_id.phone or '')" t-out="object.partner_id.phone or '-'">9801234567</a></td></tr>
+        <tr><td style="padding-right: 12px;">Total</td><td t-out="format_amount(object.amount_total, object.currency_id) or ''">Rs. 25,150.00</td></tr>
+        <tr><td style="padding-right: 12px;">Payment</td>
+            <td><t t-if="object.confirmation_paid_online">Paid online</t><t t-else="" t-out="object.transaction_ids[:1].provider_id.name or 'Not paid yet'">Cash on Delivery</t></td></tr>
+        <tr t-if="object.call_attempt_count"><td style="padding-right: 12px;">Missed calls</td><td t-out="object.call_attempt_count">1</td></tr>
+        <tr t-if="object.confirmation_stock_warning"><td style="padding-right: 12px; color: #b00;">Stock</td>
+            <td style="color: #b00;" t-out="object.confirmation_stock_warning">Phone X: 2 ordered, 1 free</td></tr>
+    </table>
+    <ul style="margin-top: 12px;">
+        <li t-foreach="object.order_line.filtered(lambda l: not l.display_type and not l.is_delivery)" t-as="line">
+            <t t-out="line.product_uom_qty">1</t> × <t t-out="line.product_id.display_name">Product</t>
+        </li>
+    </ul>
+    <p style="margin-top: 12px;">
+        <a t-att-href="'%s/odoo/sale.order/%s' % (object.get_base_url(), object.id)"
+           style="background-color: #875A7B; padding: 8px 16px; text-decoration: none; color: #fff; border-radius: 5px;">
+            Open the order
+        </a>
+    </p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+</odoo>

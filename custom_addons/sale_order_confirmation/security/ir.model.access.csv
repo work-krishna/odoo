@@ -1,0 +1,14 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_sale_order_confirm_method_salesman,sale.order.confirm.method salesman,model_sale_order_confirm_method,sales_team.group_sale_salesman,1,0,0,0
+access_sale_order_confirm_method_manager,sale.order.confirm.method manager,model_sale_order_confirm_method,sales_team.group_sale_manager,1,1,1,1
+access_sale_order_cancel_reason_salesman,sale.order.cancel.reason salesman,model_sale_order_cancel_reason,sales_team.group_sale_salesman,1,0,0,0
+access_sale_order_cancel_reason_manager,sale.order.cancel.reason manager,model_sale_order_cancel_reason,sales_team.group_sale_manager,1,1,1,1
+access_sale_order_call_attempt_salesman,sale.order.call.attempt salesman,model_sale_order_call_attempt,sales_team.group_sale_salesman,1,1,1,0
+access_sale_order_call_attempt_manager,sale.order.call.attempt manager,model_sale_order_call_attempt,sales_team.group_sale_manager,1,1,1,1
+access_sale_confirmation_alert_salesman,sale.confirmation.alert salesman,model_sale_confirmation_alert,sales_team.group_sale_salesman,1,0,0,0
+access_sale_confirmation_alert_manager,sale.confirmation.alert manager,model_sale_confirmation_alert,sales_team.group_sale_manager,1,1,1,1
+access_sale_confirmation_alert_slot_salesman,sale.confirmation.alert.slot salesman,model_sale_confirmation_alert_slot,sales_team.group_sale_salesman,1,0,0,0
+access_sale_confirmation_alert_slot_manager,sale.confirmation.alert.slot manager,model_sale_confirmation_alert_slot,sales_team.group_sale_manager,1,1,1,1
+access_sale_order_confirm_wizard,sale.order.confirm.wizard,model_sale_order_confirm_wizard,sales_team.group_sale_salesman,1,1,1,1
+access_sale_order_cancel_wizard,sale.order.cancel.wizard,model_sale_order_cancel_wizard,sales_team.group_sale_salesman,1,1,1,1
+access_sale_order_call_wizard,sale.order.call.wizard,model_sale_order_call_wizard,sales_team.group_sale_salesman,1,1,1,1

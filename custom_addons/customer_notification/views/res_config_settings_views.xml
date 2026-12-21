@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.customer.notification</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sms_nestsms.res_config_settings_view_form"/>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='sms_nestsms_customer_texts']" position="before">
+                <block title="Customer Notifications" id="customer_notification_settings"
+                       help="What customers are told about their orders and deliveries, stage by stage, and how: email, SMS (NestSMS) and/or the mobile app.">
+                    <setting id="customer_notification_rules" string="Stages &amp; Channels"
+                             help="Switch email, SMS and app notifications on or off for each stage, and pick their templates">
+                        <button name="action_open_customer_notification_rules" type="object"
+                                string="Choose what customers get" class="btn-link" icon="oi-arrow-right"/>
+                        <br/>
+                        <button name="%(customer_notification.action_customer_notification_log)d" type="action"
+                                string="Notifications sent" class="btn-link" icon="oi-arrow-right"/>
+                    </setting>
+                    <setting id="customer_app_push" string="Mobile App Push"
+                             help="Android and iOS app notifications go through Firebase Cloud Messaging. Without these, app notifications still reach the in-app inbox.">
+                        <div class="content-group">
+                            <div class="row mt8">
+                                <label for="customer_app_fcm_project_id" string="Project ID" class="col-lg-4 o_light_label"/>
+                                <field name="customer_app_fcm_project_id" class="col-lg-8" placeholder="e.g. flagship-store-app"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="customer_app_fcm_credentials" string="Service account key" class="col-lg-4 o_light_label"/>
+                                <field name="customer_app_fcm_credentials" class="col-lg-8"
+                                       placeholder="Paste the content of the JSON key file"/>
+                            </div>
+                            <div class="mt8">
+                                <button name="action_check_customer_app_push" type="object" string="Check Firebase"
+                                        class="btn-link" icon="oi-arrow-right"
+                                        invisible="not customer_app_fcm_project_id or not customer_app_fcm_credentials"/>
+                                <button name="%(customer_notification.action_customer_app_device)d" type="action"
+                                        class="btn-link" icon="oi-arrow-right">
+                                    <field name="customer_app_device_count" class="w-auto"/> phone(s) with the app
+                                </button>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

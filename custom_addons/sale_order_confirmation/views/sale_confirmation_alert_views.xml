@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_confirmation_alert_view_list" model="ir.ui.view">
+        <field name="name">sale.confirmation.alert.list</field>
+        <field name="model">sale.confirmation.alert</field>
+        <field name="arch" type="xml">
+            <list string="Order Alerts">
+                <field name="sequence" widget="handle"/>
+                <field name="website_id" groups="website.group_multi_website"/>
+                <field name="recipient_type"/>
+                <field name="display_name" string="Who"/>
+                <field name="notify_activity"/>
+                <field name="notify_email"/>
+                <field name="slot_summary"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sale_confirmation_alert_view_form" model="ir.ui.view">
+        <field name="name">sale.confirmation.alert.form</field>
+        <field name="model">sale.confirmation.alert</field>
+        <field name="arch" type="xml">
+            <form string="Order Alert">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="website_id" groups="website.group_multi_website"/>
+                            <field name="recipient_type" widget="radio" options="{'horizontal': true}"/>
+                            <field name="team_id" invisible="recipient_type != 'team'" required="recipient_type == 'team'"/>
+                            <field name="user_id" invisible="recipient_type != 'user'" required="recipient_type == 'user'"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group string="How">
+                            <field name="notify_activity"/>
+                            <field name="notify_email"/>
+                        </group>
+                    </group>
+                    <separator string="On duty"/>
+                    <p class="text-muted">
+                        Alerts go out only during these slots (in the website's duty time zone).
+                        Orders placed outside them are announced when the next slot starts.
+                        No slot: always on duty.
+                    </p>
+                    <field name="slot_ids">
+                        <list editable="bottom">
+                            <field name="dayofweek"/>
+                            <field name="hour_from" widget="float_time"/>
+                            <field name="hour_to" widget="float_time"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_sale_confirmation_alert" model="ir.actions.act_window">
+        <field name="name">Order Alerts</field>
+        <field name="res_model">sale.confirmation.alert</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Choose who hears about new orders</p>
+            <p>Add sales teams or people, how to alert them (in Odoo, by email) and the time slots they work.
+               They're alerted about orders waiting for a call, and reminded about orders still waiting.</p>
+        </field>
+    </record>
+</odoo>

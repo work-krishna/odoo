@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The stages of an order. Each company's choice of channels lives in
+         customer.notification.rule; these defaults only seed it. -->
+    <record id="stage_order_placed" model="customer.notification.stage">
+        <field name="name">Order placed</field>
+        <field name="code">order_placed</field>
+        <field name="category">Order</field>
+        <field name="sequence">10</field>
+        <field name="model">sale.order</field>
+        <field name="description">The customer placed the order. It waits for a call (manual confirmation) or for its payment.</field>
+        <field name="email_layout_xmlid">mail.mail_notification_layout_with_responsible_signature</field>
+        <field name="default_email" eval="True"/>
+        <field name="default_mail_template_id" ref="mail_template_order_placed"/>
+        <field name="default_sms" eval="True"/>
+        <field name="default_sms_template_id" ref="sms_template_order_placed"/>
+        <field name="default_app" eval="True"/>
+        <field name="default_app_title">Order {{ object.name }} placed</field>
+        <field name="default_app_body">We received your order. {{ 'We will call you shortly to confirm it.' if object.confirmation_state == 'pending' else 'It will be confirmed once your payment is confirmed.' }}</field>
+    </record>
+
+    <record id="stage_order_call_missed" model="customer.notification.stage">
+        <field name="name">We tried to call</field>
+        <field name="code">order_call_missed</field>
+        <field name="category">Order</field>
+        <field name="sequence">15</field>
+        <field name="model">sale.order</field>
+        <field name="max_per_record">3</field>
+        <field name="description">Staff logged a call that didn't reach the customer (at most 3 messages per order).</field>
+        <field name="default_email" eval="False"/>
+        <field name="default_mail_template_id" ref="mail_template_order_call_missed"/>
+        <field name="default_sms" eval="True"/>
+        <field name="default_sms_template_id" ref="sms_template_order_call_missed"/>
+        <field name="default_app" eval="True"/>
+        <field name="default_app_title">We tried to call you</field>
+        <field name="default_app_body">We couldn't reach you to confirm order {{ object.name }}. Please keep your phone reachable.</field>
+    </record>
+
+    <record id="stage_order_confirmed" model="customer.notification.stage">
+        <field name="name">Order confirmed</field>
+        <field name="code">order_confirmed</field>
+        <field name="category">Order</field>
+        <field name="sequence">20</field>
+        <field name="model">sale.order</field>
+        <field name="description">The order is confirmed: by staff after a call, or at checkout when confirmation is automatic. Leave the email template empty to use the website's order confirmation email.</field>
+        <field name="email_layout_xmlid">mail.mail_notification_layout_with_responsible_signature</field>
+        <field name="default_email" eval="True"/>
+        <field name="default_sms" eval="True"/>
+        <field name="default_sms_template_id" ref="sms_nestsms_sale.sms_template_order_confirmed"/>
+        <field name="default_app" eval="True"/>
+        <field name="default_app_title">Order {{ object.name }} confirmed</field>
+        <field name="default_app_body">Your order is confirmed. We will let you know when it is packed.</field>
+    </record>
+
+    <record id="stage_order_cancelled" model="customer.notification.stage">
+        <field name="name">Order cancelled</field>
+        <field name="code">order_cancelled</field>
+        <field name="category">Order</field>
+        <field name="sequence">25</field>
+        <field name="model">sale.order</field>
+        <field name="description">The order was cancelled: by staff with a reason, by the customer, or automatically when the customer couldn't be reached.</field>
+        <field name="default_email" eval="True"/>
+        <field name="default_mail_template_id" ref="mail_template_order_cancelled"/>
+        <field name="default_sms" eval="True"/>
+        <field name="default_sms_template_id" ref="sms_template_order_cancelled"/>
+        <field name="default_app" eval="True"/>
+        <field name="default_app_title">Order {{ object.name }} cancelled</field>
+        <field name="default_app_body">Your order has been cancelled.{{ (' ' + object.customer_cancel_message) if object.customer_cancel_message else '' }}</field>
+    </record>
+
+    <record id="stage_payment_received" model="customer.notification.stage">
+        <field name="name">Payment received</field>
+        <field name="code">payment_received</field>
+        <field name="category">Payment</field>
+        <field name="sequence">30</field>
+        <field name="model">account.payment</field>
+        <field name="description">A customer payment is confirmed: paid online, or registered by staff.</field>
+        <field name="default_email" eval="False"/>
+        <field name="default_mail_template_id" ref="account.mail_template_data_payment_receipt"/>
+        <field name="default_sms" eval="True"/>
+        <field name="default_sms_template_id" ref="sms_nestsms_payment.sms_template_payment_received"/>
+        <field name="default_app" eval="False"/>
+        <field name="default_app_title">Payment received</field>
+        <field name="default_app_body">We received your payment of Rs. {{ '%.2f' % object.amount }}. Thank you!</field>
+    </record>
+
+    <record id="stage_order_packed" model="customer.notification.stage">
+        <field name="name">Order packed</field>
+        <field name="code">order_packed</field>
+        <field name="category">Delivery</field>
+        <field name="sequence">40</field>
+        <field name="model">stock.picking</field>
+        <field name="description">The delivery order is validated: the parcel is packed and ready for dispatch (for Nepal Can Move, NCM's order is created).</field>
+        <field name="default_email" eval="False"/>
+        <field name="default_mail_template_id" ref="mail_template_order_packed"/>
+        <field name="default_sms" eval="False"/>
+        <field name="default_sms_template_id" ref="sms_template_order_packed"/>
+        <field name="default_app" eval="True"/>
+        <field name="default_app_title">Order {{ object.sale_id.name or object.origin }} packed</field>
+        <field name="default_app_body">Your order is packed and ready for dispatch.</field>
+    </record>
+</odoo>

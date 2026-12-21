@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_order_confirm_wizard_view_form" model="ir.ui.view">
+        <field name="name">sale.order.confirm.wizard.form</field>
+        <field name="model">sale.order.confirm.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Confirm Order">
+                <field name="note_required" invisible="1"/>
+                <div class="alert alert-warning" role="alert" invisible="not stock_warning">
+                    <strong>Not enough free stock:</strong>
+                    <field name="stock_warning" class="d-block"/>
+                </div>
+                <group>
+                    <field name="order_id"/>
+                    <field name="method_id" options="{'no_create': True, 'no_open': True}"/>
+                    <field name="note" required="note_required" placeholder="e.g. Customer asked for delivery after 5 pm"/>
+                    <field name="notify_customer"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Confirm Order" class="btn-primary" data-hotkey="q"/>
+                    <button string="Discard" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_sale_order_confirm_wizard" model="ir.actions.act_window">
+        <field name="name">Confirm Order</field>
+        <field name="res_model">sale.order.confirm.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

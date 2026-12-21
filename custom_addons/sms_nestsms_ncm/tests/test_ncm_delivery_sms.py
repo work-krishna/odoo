@@ -137,6 +137,8 @@ class TestNcmDeliverySms(NcmCommon):
 
     def test_settings_choose_delivery_methods(self):
         """Settings show which NCM delivery methods text their customers, and switch them."""
+        if self.env['ir.module.module']._get('sale_order_confirmation_ncm').state == 'installed':
+            self.skipTest("Customer Notifications (sale_order_confirmation_ncm) hides this setting.")
         # Opened as the browser does: the tags widget asks for the methods' names too.
         values = self.env['res.config.settings'].onchange({}, [], {
             'sms_ncm_carrier_ids': {'fields': {'display_name': {}}},

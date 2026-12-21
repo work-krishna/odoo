@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Also triggered at once when an order is placed. -->
+    <record id="ir_cron_order_confirmation_alerts" model="ir.cron">
+        <field name="name">Order Confirmation: alert staff on duty, remind, cancel unreachable</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_order_confirmation()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+    </record>
+</odoo>

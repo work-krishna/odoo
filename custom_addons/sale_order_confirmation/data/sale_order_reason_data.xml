@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- noupdate: names and customer wording edited from Sales > Configuration survive updates. -->
+
+    <!-- How an order was confirmed -->
+    <record id="confirm_method_call" model="sale.order.confirm.method">
+        <field name="name">Confirmed over call</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="confirm_method_message" model="sale.order.confirm.method">
+        <field name="name">Customer confirmed by SMS / WhatsApp / Viber</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="confirm_method_store" model="sale.order.confirm.method">
+        <field name="name">Confirmed in store</field>
+        <field name="sequence">3</field>
+    </record>
+    <record id="confirm_method_repeat" model="sale.order.confirm.method">
+        <field name="name">Repeat customer, no call needed</field>
+        <field name="sequence">4</field>
+    </record>
+    <record id="confirm_method_other" model="sale.order.confirm.method">
+        <field name="name">Other</field>
+        <field name="sequence">9</field>
+        <field name="requires_note" eval="True"/>
+    </record>
+    <record id="confirm_method_paid_online" model="sale.order.confirm.method">
+        <field name="name">Paid online (automatic)</field>
+        <field name="sequence">20</field>
+        <field name="is_automatic" eval="True"/>
+    </record>
+    <record id="confirm_method_automatic" model="sale.order.confirm.method">
+        <field name="name">Confirmed automatically</field>
+        <field name="sequence">21</field>
+        <field name="is_automatic" eval="True"/>
+    </record>
+
+    <!-- Why an order was cancelled: picked by staff -->
+    <record id="cancel_reason_customer_call" model="sale.order.cancel.reason">
+        <field name="name">Customer cancelled over call</field>
+        <field name="kind">staff</field>
+        <field name="sequence">1</field>
+        <field name="customer_message">You asked us to cancel it.</field>
+    </record>
+    <record id="cancel_reason_unreachable" model="sale.order.cancel.reason">
+        <field name="name">Customer not reachable</field>
+        <field name="kind">staff</field>
+        <field name="sequence">2</field>
+        <field name="customer_message">We couldn't reach you on your phone to confirm it.</field>
+    </record>
+    <record id="cancel_reason_duplicate" model="sale.order.cancel.reason">
+        <field name="name">Duplicate order</field>
+        <field name="kind">staff</field>
+        <field name="sequence">3</field>
+        <field name="customer_message">It was a duplicate of another order you placed.</field>
+    </record>
+    <record id="cancel_reason_out_of_stock" model="sale.order.cancel.reason">
+        <field name="name">Salesperson cancelled: Out of stock</field>
+        <field name="kind">staff</field>
+        <field name="sequence">10</field>
+        <field name="customer_message">The item is out of stock.</field>
+    </record>
+    <record id="cancel_reason_delivery_not_possible" model="sale.order.cancel.reason">
+        <field name="name">Salesperson cancelled: Delivery not possible</field>
+        <field name="kind">staff</field>
+        <field name="sequence">11</field>
+        <field name="customer_message">We can't deliver to your address yet.</field>
+    </record>
+    <record id="cancel_reason_fraud" model="sale.order.cancel.reason">
+        <field name="name">Salesperson cancelled: Fraud detected</field>
+        <field name="kind">staff</field>
+        <field name="sequence">12</field>
+        <field name="customer_message">We couldn't verify this order.</field>
+    </record>
+    <record id="cancel_reason_return_risk" model="sale.order.cancel.reason">
+        <field name="name">Salesperson cancelled: High return risk</field>
+        <field name="kind">staff</field>
+        <field name="sequence">13</field>
+        <field name="customer_message">We couldn't verify this order.</field>
+    </record>
+    <record id="cancel_reason_price_error" model="sale.order.cancel.reason">
+        <field name="name">Salesperson cancelled: Price or listing error</field>
+        <field name="kind">staff</field>
+        <field name="sequence">14</field>
+        <field name="customer_message">There was an error in the product's price or listing.</field>
+    </record>
+    <record id="cancel_reason_other" model="sale.order.cancel.reason">
+        <field name="name">Others</field>
+        <field name="kind">staff</field>
+        <field name="sequence">90</field>
+        <field name="requires_note" eval="True"/>
+    </record>
+
+    <!-- Set automatically when customers cancel themselves -->
+    <record id="cancel_reason_customer_website" model="sale.order.cancel.reason">
+        <field name="name">Customer cancelled on the website</field>
+        <field name="kind">channel</field>
+        <field name="sequence">1</field>
+        <field name="customer_message">You cancelled it.</field>
+    </record>
+    <record id="cancel_reason_customer_android" model="sale.order.cancel.reason">
+        <field name="name">Customer cancelled in the Android app</field>
+        <field name="kind">channel</field>
+        <field name="sequence">2</field>
+        <field name="customer_message">You cancelled it.</field>
+    </record>
+    <record id="cancel_reason_customer_ios" model="sale.order.cancel.reason">
+        <field name="name">Customer cancelled in the iOS app</field>
+        <field name="kind">channel</field>
+        <field name="sequence">3</field>
+        <field name="customer_message">You cancelled it.</field>
+    </record>
+
+    <!-- The choices customers get when they cancel online -->
+    <record id="customer_reason_changed_mind" model="sale.order.cancel.reason">
+        <field name="name">I changed my mind</field>
+        <field name="kind">customer</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="customer_reason_mistake" model="sale.order.cancel.reason">
+        <field name="name">I ordered by mistake</field>
+        <field name="kind">customer</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="customer_reason_change_order" model="sale.order.cancel.reason">
+        <field name="name">I want to change the items or the address</field>
+        <field name="kind">customer</field>
+        <field name="sequence">3</field>
+    </record>
+    <record id="customer_reason_too_slow" model="sale.order.cancel.reason">
+        <field name="name">Delivery takes too long</field>
+        <field name="kind">customer</field>
+        <field name="sequence">4</field>
+    </record>
+    <record id="customer_reason_better_price" model="sale.order.cancel.reason">
+        <field name="name">I found a better price</field>
+        <field name="kind">customer</field>
+        <field name="sequence">5</field>
+    </record>
+    <record id="customer_reason_other" model="sale.order.cancel.reason">
+        <field name="name">Other reason</field>
+        <field name="kind">customer</field>
+        <field name="sequence">9</field>
+        <field name="requires_note" eval="True"/>
+    </record>
+</odoo>

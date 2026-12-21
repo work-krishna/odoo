@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Triggered as soon as something is queued; the interval only catches up after a restart. -->
+    <record id="ir_cron_send_customer_notifications" model="ir.cron">
+        <field name="name">Customer Notifications: send queued messages</field>
+        <field name="model_id" ref="model_customer_notification_log"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_send_queued()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+    </record>
+</odoo>

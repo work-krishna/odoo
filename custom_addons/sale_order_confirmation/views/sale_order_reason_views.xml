@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_order_cancel_reason_view_list" model="ir.ui.view">
+        <field name="name">sale.order.cancel.reason.list</field>
+        <field name="model">sale.order.cancel.reason</field>
+        <field name="arch" type="xml">
+            <list string="Cancellation Reasons" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="kind"/>
+                <field name="name"/>
+                <field name="customer_message"/>
+                <field name="requires_note"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sale_order_cancel_reason_view_search" model="ir.ui.view">
+        <field name="name">sale.order.cancel.reason.search</field>
+        <field name="model">sale.order.cancel.reason</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter string="Staff" name="staff" domain="[('kind', '=', 'staff')]"/>
+                <filter string="Customers" name="customer" domain="[('kind', '=', 'customer')]"/>
+                <filter string="Automatic" name="channel" domain="[('kind', '=', 'channel')]"/>
+                <separator/>
+                <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Picked By" name="group_kind" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_sale_order_cancel_reason" model="ir.actions.act_window">
+        <field name="name">Cancellation Reasons</field>
+        <field name="res_model">sale.order.cancel.reason</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_kind': 1}</field>
+    </record>
+
+    <record id="sale_order_confirm_method_view_list" model="ir.ui.view">
+        <field name="name">sale.order.confirm.method.list</field>
+        <field name="model">sale.order.confirm.method</field>
+        <field name="arch" type="xml">
+            <list string="Confirmation Methods" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="requires_note"/>
+                <field name="is_automatic"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_sale_order_confirm_method" model="ir.actions.act_window">
+        <field name="name">Confirmation Methods</field>
+        <field name="res_model">sale.order.confirm.method</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

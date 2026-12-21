@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="customer_app_device_view_list" model="ir.ui.view">
+        <field name="name">customer.app.device.list</field>
+        <field name="model">customer.app.device</field>
+        <field name="arch" type="xml">
+            <list string="App Devices" create="false" decoration-muted="not active">
+                <field name="partner_id"/>
+                <field name="user_id" optional="hide"/>
+                <field name="platform"/>
+                <field name="device_name"/>
+                <field name="app_version"/>
+                <field name="last_seen"/>
+                <field name="active" widget="boolean_toggle" groups="base.group_system"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="customer_app_device_view_search" model="ir.ui.view">
+        <field name="name">customer.app.device.search</field>
+        <field name="model">customer.app.device</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="device_name"/>
+                <filter string="Android" name="android" domain="[('platform', '=', 'android')]"/>
+                <filter string="iOS" name="ios" domain="[('platform', '=', 'ios')]"/>
+                <separator/>
+                <filter string="Signed out / removed" name="inactive" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_customer_app_device" model="ir.actions.act_window">
+        <field name="name">App Devices</field>
+        <field name="res_model">customer.app.device</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="customer_app_device_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No phones yet</p>
+            <p>Phones appear here once customers sign in to the Android or iOS app.</p>
+        </field>
+    </record>
+
+    <record id="customer_app_notification_view_list" model="ir.ui.view">
+        <field name="name">customer.app.notification.list</field>
+        <field name="model">customer.app.notification</field>
+        <field name="arch" type="xml">
+            <list string="App Notifications" create="false" edit="false">
+                <field name="create_date" string="Date"/>
+                <field name="partner_id"/>
+                <field name="title"/>
+                <field name="body" optional="show"/>
+                <field name="is_read"/>
+                <field name="push_note" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_customer_app_notification" model="ir.actions.act_window">
+        <field name="name">App Inbox</field>
+        <field name="res_model">customer.app.notification</field>
+        <field name="view_mode">list</field>
+    </record>
+
+</odoo>

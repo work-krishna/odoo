@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_customer_notification_root" name="Customer Notifications"
+              parent="base.menu_custom" sequence="60"/>
+    <menuitem id="menu_customer_notification_rule" name="Stages &amp; Channels"
+              parent="menu_customer_notification_root" action="action_server_customer_notification_rule" sequence="10"/>
+    <menuitem id="menu_customer_notification_log" name="Notifications Sent"
+              parent="menu_customer_notification_root" action="action_customer_notification_log" sequence="20"/>
+    <menuitem id="menu_customer_app_device" name="App Devices"
+              parent="menu_customer_notification_root" action="action_customer_app_device" sequence="30"/>
+    <menuitem id="menu_customer_app_notification" name="App Inbox"
+              parent="menu_customer_notification_root" action="action_customer_app_notification" sequence="40"/>
+    <menuitem id="menu_customer_notification_stage" name="Stages (technical)"
+              parent="menu_customer_notification_root" action="action_customer_notification_stage" sequence="90"
+              groups="base.group_no_one"/>
+</odoo>

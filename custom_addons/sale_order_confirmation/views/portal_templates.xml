@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- The order's progress, step by step: on the order page (and reusable elsewhere). -->
+    <template id="order_tracking" name="Order Tracking">
+        <t t-set="tracking" t-value="sale_order._customer_tracking()"/>
+        <t t-set="tz" t-value="tracking['tz']"/>
+        <t t-set="date_options" t-value="{'widget': 'datetime', 'tz_name': tz, 'format': 'EEE d MMM, h:mm a'}"/>
+        <div class="o_order_tracking mt-3 mb-4" id="order_tracking">
+            <t t-set="cancel_error" t-value="request.params.get('cancel_error')"/>
+            <div t-if="cancel_error" class="alert alert-danger" role="alert">
+                <t t-if="cancel_error == 'reason'">Please choose why you are cancelling.</t>
+                <t t-elif="cancel_error == 'note'">Please tell us why you are cancelling.</t>
+                <t t-else="">This order can no longer be cancelled online. Please contact us.</t>
+            </div>
+            <div t-attf-class="alert d-flex align-items-start gap-2 #{
+                     'alert-danger' if tracking['state'] == 'cancelled'
+                     else 'alert-success' if tracking['state'] == 'done'
+                     else 'alert-info'}" role="status">
+                <i t-attf-class="fa fa-lg mt-1 #{
+                     'fa-times-circle' if tracking['state'] == 'cancelled'
+                     else 'fa-check-circle' if tracking['state'] == 'done'
+                     else 'fa-phone' if tracking['state'] == 'pending'
+                     else 'fa-truck'}"/>
+                <div class="flex-grow-1">
+                    <strong t-out="tracking['status']">Waiting for confirmation</strong>
+                    <div t-if="tracking['notice']" t-out="tracking['notice']">We'll call you to confirm your order.</div>
+                </div>
+                <button t-if="sale_order._customer_can_cancel()" type="button"
+                        class="btn btn-sm btn-outline-danger text-nowrap"
+                        data-bs-toggle="modal" data-bs-target="#o_order_cancel_modal">
+                    Cancel order
+                </button>
+            </div>
+            <div class="row g-3">
+                <div t-foreach="tracking['parcels']" t-as="parcel"
+                     t-attf-class="#{'col-12 col-lg-6' if len(tracking['parcels']) > 1 else 'col-12'}">
+                    <div class="card h-100 o_order_tracking_parcel">
+                        <div class="card-body">
+                            <h6 t-if="parcel['name']" class="mb-3" t-out="parcel['name']">Parcel 1 of 2</h6>
+                            <div t-if="parcel['notice']" class="alert alert-warning small py-2" role="status"
+                                 t-out="parcel['notice']">We couldn't deliver today.</div>
+                            <ol class="o_order_tracking_steps list-unstyled mb-0">
+                                <li t-foreach="parcel['steps']" t-as="step"
+                                    t-attf-class="o_order_tracking_step #{'o_done' if step['done'] else 'o_todo'} #{'o_current' if step['current'] else ''}">
+                                    <span class="o_order_tracking_dot" aria-hidden="true">
+                                        <i t-if="step['done']" class="fa fa-check"/>
+                                    </span>
+                                    <div class="o_order_tracking_text">
+                                        <div class="o_order_tracking_label" t-out="step['label']">Order placed</div>
+                                        <div t-if="step['date'] and step['done']" class="small text-muted">
+                                            <t t-out="step['date']" t-options="date_options"/>
+                                        </div>
+                                        <div t-if="step['detail']" class="small" t-out="step['detail']">NCM Tinkune branch</div>
+                                    </div>
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div t-if="sale_order._customer_can_cancel()" class="modal fade" id="o_order_cancel_modal"
+                 tabindex="-1" aria-labelledby="o_order_cancel_modal_title" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <form class="modal-content" method="post" t-attf-action="/my/orders/#{sale_order.id}/cancel">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="access_token" t-att-value="sale_order.access_token"/>
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="o_order_cancel_modal_title">
+                                Cancel order <t t-out="sale_order.name"/>?
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"/>
+                        </div>
+                        <div class="modal-body">
+                            <p>Please tell us why:</p>
+                            <div t-foreach="sale_order._customer_cancel_reasons()" t-as="reason" class="form-check">
+                                <input class="form-check-input" type="radio" name="reason_id" required="required"
+                                       t-att-id="'o_cancel_reason_%s' % reason.id" t-att-value="reason.id"/>
+                                <label class="form-check-label" t-att-for="'o_cancel_reason_%s' % reason.id"
+                                       t-out="reason.name"/>
+                            </div>
+                            <textarea name="note" class="form-control mt-3" rows="2" maxlength="500"
+                                      placeholder="Anything else? (required for “Other reason”)"/>
+                            <p t-if="sale_order.confirmation_paid_online" class="small text-muted mt-3 mb-0">
+                                You paid this order online: we will refund your payment.
+                            </p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep my order</button>
+                            <button type="submit" class="btn btn-danger">Cancel order</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="sale_order_portal_content" inherit_id="sale.sale_order_portal_content"
+              name="Order tracking on the order page">
+        <xpath expr="//div[@id='intro_row']" position="after">
+            <t t-if="report_type == 'html' and (sale_order.placed_date or sale_order.state == 'sale')">
+                <t t-call="sale_order_confirmation.order_tracking"/>
+            </t>
+        </xpath>
+        <!-- A placed order doesn't expire like an offer. -->
+        <xpath expr="//tr[@t-if=&quot;sale_order.validity_date and sale_order.state in ['draft', 'sent']&quot;]" position="attributes">
+            <attribute name="t-if">sale_order.validity_date and sale_order.state in ['draft', 'sent'] and not sale_order.placed_date</attribute>
+        </xpath>
+    </template>
+
+    <!-- Placed orders: the tracker says they're cancelled, and why; they aren't offers that expire. -->
+    <template id="sale_order_portal_template" inherit_id="sale.sale_order_portal_template"
+              name="No quotation banners on placed orders">
+        <xpath expr="//div[@t-if=&quot;sale_order.state == 'cancel'&quot;]" position="attributes">
+            <attribute name="t-if">sale_order.state == 'cancel' and not sale_order.placed_date</attribute>
+        </xpath>
+        <xpath expr="//div[@t-if='sale_order.is_expired']" position="attributes">
+            <attribute name="t-if">sale_order.is_expired and not sale_order.placed_date</attribute>
+        </xpath>
+    </template>
+
+    <!-- The tracker shows each delivery's progress: Odoo's list of delivery orders (with its
+         "Shipped" badge as soon as the parcel is packed) would contradict it. -->
+    <template id="sale_order_portal_content_hide_deliveries" inherit_id="sale_stock.sale_order_portal_content_inherit_sale_stock"
+              name="Hide delivery orders of tracked orders">
+        <xpath expr="//t[@t-set='delivery_orders']" position="attributes">
+            <attribute name="t-value">sale_order.picking_ids.browse() if (sale_order.placed_date or sale_order.state == 'sale') else sale_order.picking_ids.filtered(lambda picking: picking.picking_type_id.code == 'outgoing')</attribute>
+        </xpath>
+    </template>
+
+    <!-- My Orders: placed orders are orders, not quotations; show where each one is. -->
+    <template id="portal_my_orders" inherit_id="sale.portal_my_orders" name="Order status in My Orders">
+        <xpath expr="//thead/tr/th[@name='order_total']" position="before">
+            <th class="text-end">Status</th>
+        </xpath>
+        <xpath expr="//td[@name='order_amount_total']" position="before">
+            <td class="text-end">
+                <t t-set="order_tracking" t-value="order.sudo()._customer_tracking()"/>
+                <span t-attf-class="badge rounded-pill #{
+                      'text-bg-danger' if order_tracking['state'] == 'cancelled'
+                      else 'text-bg-success' if order_tracking['state'] == 'done'
+                      else 'text-bg-info'}" t-out="order_tracking['status']">Packed</span>
+            </td>
+        </xpath>
+    </template>
+
+    <!-- Odoo's "Shipping Status" says "Delivered" as soon as the parcel leaves the warehouse:
+         the Status column above follows the courier instead. -->
+    <template id="portal_my_orders_no_shipping_status" inherit_id="sale_stock.portal_my_orders"
+              name="Status replaces Shipping Status in My Orders">
+        <th name="order_delivery" position="replace"/>
+        <td name="order_delivery_status" position="replace"/>
+    </template>
+
+    <template id="portal_my_home_menu_sale" inherit_id="sale.portal_my_home_menu_sale" name="Placed orders under Orders">
+        <xpath expr="//li[@id='portal_breadcrumbs_sale']" position="attributes">
+            <attribute name="t-if">page_name == 'quote' or sale_order and sale_order.state in ('sent', 'cancel') and not sale_order.placed_date</attribute>
+        </xpath>
+        <xpath expr="//li[@id='portal_breadcrumbs_sale']/following-sibling::li[1]" position="attributes">
+            <attribute name="t-elif">page_name == 'order' or sale_order and (sale_order.state not in ('sent', 'cancel') or sale_order.placed_date)</attribute>
+        </xpath>
+    </template>
+
+    <!-- Checkout's thank-you page. -->
+    <template id="confirmation" inherit_id="website_sale.confirmation" name="We'll call you to confirm">
+        <xpath expr="//div[@id='order_name']" position="after">
+            <div t-if="order.confirmation_state == 'pending'" class="alert alert-info d-flex gap-2" role="status">
+                <i class="fa fa-phone fa-lg mt-1"/>
+                <div>
+                    <strong>We'll call you to confirm your order.</strong>
+                    <div>
+                        Our team will call you<t t-if="order.partner_id.phone"> on <strong t-out="order.partner_id.phone"/></t>
+                        shortly. Please keep your phone reachable.
+                    </div>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+</odoo>

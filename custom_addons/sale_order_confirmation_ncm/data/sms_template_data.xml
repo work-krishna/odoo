@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- noupdate: templates edited from Customer Notifications keep their wording on updates. -->
+    <!-- Plain GSM characters only ("Rs." not the rupee sign): one non-GSM character makes the
+         whole SMS Unicode, 70 characters per credit instead of 160. Delivery updates only, no offers.
+         Out for delivery, attempt failed and delivered use sms_nestsms_ncm's texts. -->
+    <record id="sms_template_ncm_picked_up" model="sms.template">
+        <field name="name">Delivery: Picked Up (NCM)</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="body">{{ object.company_id.sms_brand_name or object.company_id.name }}: Your order {{ object.sale_id.name or object.origin or object.name }} has been picked up by Nepal Can Move.</field>
+    </record>
+
+    <record id="sms_template_ncm_in_transit" model="sms.template">
+        <field name="name">Delivery: On the Way (NCM)</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="body">{{ object.company_id.sms_brand_name or object.company_id.name }}: Your order {{ object.sale_id.name or object.origin or object.name }} is on its way{{ (' to the Nepal Can Move ' + object.ncm_dest_branch_id.name.title() + ' branch') if object.ncm_dest_branch_id else '' }}.</field>
+    </record>
+
+    <record id="sms_template_ncm_arrived" model="sms.template">
+        <field name="name">Delivery: At the Delivery Branch (NCM)</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="body">{{ object.company_id.sms_brand_name or object.company_id.name }}: Your order {{ object.sale_id.name or object.origin or object.name }} has reached the Nepal Can Move{{ (' ' + object.ncm_dest_branch_id.name.title()) if object.ncm_dest_branch_id else '' }} branch. It will be out for delivery soon.</field>
+    </record>
+
+    <record id="sms_template_ncm_ready_to_collect" model="sms.template">
+        <field name="name">Delivery: Ready to Collect (NCM)</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="body">{{ object.company_id.sms_brand_name or object.company_id.name }}: Your order {{ object.sale_id.name or object.origin or object.name }} is ready to collect at the Nepal Can Move{{ (' ' + object.ncm_dest_branch_id.name.title()) if object.ncm_dest_branch_id else '' }} branch{{ (', phone ' + object.ncm_dest_branch_id.phone) if object.ncm_dest_branch_id.phone else '' }}.{{ (' Please bring Rs. ' + ('%.2f' % object.ncm_cod_amount) + '.') if object.ncm_cod_amount else '' }}</field>
+    </record>
+
+    <record id="sms_template_ncm_returning" model="sms.template">
+        <field name="name">Delivery: Returning (NCM)</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="body">{{ object.company_id.sms_brand_name or object.company_id.name }}: Your order {{ object.sale_id.name or object.origin or object.name }} could not be delivered and is being returned to us. We will contact you.</field>
+    </record>
+</odoo>

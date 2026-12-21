@@ -1,0 +1,54 @@
+// Vertical stepper of the customer's order page: a dot per step, joined by a line.
+.o_order_tracking_steps {
+    $-dot: 1.5rem;
+
+    .o_order_tracking_step {
+        position: relative;
+        display: flex;
+        gap: .75rem;
+        padding-bottom: 1rem;
+
+        &:last-child {
+            padding-bottom: 0;
+        }
+        // The line to the next step.
+        &:not(:last-child)::before {
+            content: '';
+            position: absolute;
+            left: calc(#{$-dot} / 2 - 1px);
+            top: $-dot;
+            bottom: 0;
+            width: 2px;
+            background-color: var(--border-color, #dee2e6);
+        }
+        &.o_done:not(:last-child)::before {
+            background-color: var(--bs-success, #28a745);
+        }
+    }
+    .o_order_tracking_dot {
+        flex: 0 0 $-dot;
+        height: $-dot;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .75rem;
+        border: 2px solid var(--border-color, #dee2e6);
+        background-color: var(--body-bg, #fff);
+        z-index: 1;
+    }
+    .o_done .o_order_tracking_dot {
+        border-color: var(--bs-success, #28a745);
+        background-color: var(--bs-success, #28a745);
+        color: #fff;
+    }
+    .o_current .o_order_tracking_dot {
+        box-shadow: 0 0 0 .25rem rgba(var(--bs-success-rgb, 40, 167, 69), .25);
+    }
+    .o_todo .o_order_tracking_label {
+        color: var(--bs-secondary-color, #6c757d);
+    }
+    .o_current .o_order_tracking_label {
+        font-weight: bold;
+    }
+}

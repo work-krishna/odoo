@@ -1,0 +1,11 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_customer_notification_stage_user,customer.notification.stage.user,model_customer_notification_stage,base.group_user,1,0,0,0
+access_customer_notification_stage_system,customer.notification.stage.system,model_customer_notification_stage,base.group_system,1,1,1,1
+access_customer_notification_rule_user,customer.notification.rule.user,model_customer_notification_rule,base.group_user,1,0,0,0
+access_customer_notification_rule_system,customer.notification.rule.system,model_customer_notification_rule,base.group_system,1,1,1,1
+access_customer_notification_log_user,customer.notification.log.user,model_customer_notification_log,base.group_user,1,0,0,0
+access_customer_notification_log_system,customer.notification.log.system,model_customer_notification_log,base.group_system,1,1,1,1
+access_customer_app_device_user,customer.app.device.user,model_customer_app_device,base.group_user,1,0,0,0
+access_customer_app_device_system,customer.app.device.system,model_customer_app_device,base.group_system,1,1,1,1
+access_customer_app_notification_user,customer.app.notification.user,model_customer_app_notification,base.group_user,1,0,0,0
+access_customer_app_notification_system,customer.app.notification.system,model_customer_app_notification,base.group_system,1,1,1,1

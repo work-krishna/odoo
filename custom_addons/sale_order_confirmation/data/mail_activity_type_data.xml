@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mail_activity_type_confirm_order" model="mail.activity.type">
+        <field name="name">Confirm Order by Phone</field>
+        <field name="summary">Call the customer to confirm the order</field>
+        <field name="res_model">sale.order</field>
+        <field name="icon">fa-phone</field>
+        <field name="category">phonecall</field>
+        <field name="delay_count">0</field>
+        <field name="sequence">2</field>
+    </record>
+</odoo>
