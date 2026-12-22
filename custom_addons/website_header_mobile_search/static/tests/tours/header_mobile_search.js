@@ -34,28 +34,32 @@ function checkLayout(minWidth) {
     }
 }
 
-// A product's suggestion (with eCommerce): the picture on the left; the name,
-// the category and the price one under the other next to it, lined up.
+// A product's suggestion (with eCommerce): the picture on the left; the name
+// and the category one under the other next to it, lined up on the left; the
+// price under them, at the bottom right, lined up with the text's right edge.
 function checkProductSuggestions() {
     const items = [...document.querySelectorAll(`${search} .o_search_result_item`)].filter((item) =>
         item.querySelector(".o_search_result_item_detail ~ div")
     );
     for (const item of items) {
         const box = (el) => el.getBoundingClientRect();
+        const detailEl = item.querySelector(".o_search_result_item_detail");
         const picture = box(item.querySelector(".o_image_64_contain"));
-        const name = box(item.querySelector(".o_search_result_item_detail > .h6"));
-        const label = box(item.querySelector(".o_search_result_item_detail button[disabled]"));
+        const name = box(detailEl.querySelector(".h6"));
+        const label = box(detailEl.querySelector("button[disabled]"));
         const price = box(item.querySelector(".o_search_result_item_detail ~ div > b"));
+        const textRight = box(detailEl).right - parseFloat(getComputedStyle(detailEl).paddingRight);
         if (name.left < picture.right) {
             throw new Error("The name is not next to the picture");
         }
         if (!(name.bottom <= label.top + 1 && label.bottom <= price.top + 1)) {
             throw new Error("The name, the category and the price are not one under the other");
         }
-        if (Math.abs(label.left - name.left) > 1 || Math.abs(price.left - name.left) > 1) {
-            throw new Error(
-                `Not lined up: name at ${name.left}, category at ${label.left}, price at ${price.left}`
-            );
+        if (Math.abs(label.left - name.left) > 1) {
+            throw new Error(`Not lined up: name at ${name.left}, category at ${label.left}`);
+        }
+        if (Math.abs(price.right - textRight) > 1) {
+            throw new Error(`The price ends at ${price.right}, not at the right (${textRight})`);
         }
     }
 }
