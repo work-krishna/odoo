@@ -60,7 +60,8 @@
         // The price, its right edge lined up with the text's
         > .o_search_result_item_detail ~ div {
             justify-self: end;
-            margin-top: map-get($spacers, 1);
+            margin-top: 0;
+            margin-bottom: 12px;
             padding-inline: map-get($spacers, 3);
             text-align: end;
         }
