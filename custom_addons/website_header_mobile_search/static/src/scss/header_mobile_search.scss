@@ -37,4 +37,35 @@
     .oe_search_found {
         display: none;
     }
+
+    // Each suggestion: the picture on the left and, next to it, one under the
+    // other, the name (and description), the category and the price. Core puts
+    // the price in a column on the right, which leaves the name little room.
+    .o_dropdown_menu .o_search_result_item {
+        display: grid !important;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: start;
+
+        > .o_image_64_contain {
+            grid-row: 1 / span 2;
+            align-self: center;
+        }
+
+        > .o_search_result_item_detail,
+        > .o_search_result_item_detail ~ div {
+            grid-column: 2;
+        }
+
+        // The price
+        > .o_search_result_item_detail ~ div {
+            margin-left: 0 !important;
+            margin-top: map-get($spacers, 1);
+            padding-inline: map-get($spacers, 3);
+        }
+
+        // "Category:" under the name, not indented
+        .o_search_result_item_detail button[disabled] {
+            padding-inline-start: 0;
+        }
+    }
 }

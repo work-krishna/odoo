@@ -34,6 +34,32 @@ function checkLayout(minWidth) {
     }
 }
 
+// A product's suggestion (with eCommerce): the picture on the left; the name,
+// the category and the price one under the other next to it, lined up.
+function checkProductSuggestions() {
+    const items = [...document.querySelectorAll(`${search} .o_search_result_item`)].filter((item) =>
+        item.querySelector(".o_search_result_item_detail ~ div")
+    );
+    for (const item of items) {
+        const box = (el) => el.getBoundingClientRect();
+        const picture = box(item.querySelector(".o_image_64_contain"));
+        const name = box(item.querySelector(".o_search_result_item_detail > .h6"));
+        const label = box(item.querySelector(".o_search_result_item_detail button[disabled]"));
+        const price = box(item.querySelector(".o_search_result_item_detail ~ div > b"));
+        if (name.left < picture.right) {
+            throw new Error("The name is not next to the picture");
+        }
+        if (!(name.bottom <= label.top + 1 && label.bottom <= price.top + 1)) {
+            throw new Error("The name, the category and the price are not one under the other");
+        }
+        if (Math.abs(label.left - name.left) > 1 || Math.abs(price.left - name.left) > 1) {
+            throw new Error(
+                `Not lined up: name at ${name.left}, category at ${label.left}, price at ${price.left}`
+            );
+        }
+    }
+}
+
 function steps(minWidth, minWidthWithIcons) {
     return [
         {
@@ -99,6 +125,7 @@ function steps(minWidth, minWidthWithIcons) {
                         `The suggestions go from ${menu.left} to ${menu.right}, the bar from ${left} to ${right}`
                     );
                 }
+                checkProductSuggestions();
             },
         },
         {

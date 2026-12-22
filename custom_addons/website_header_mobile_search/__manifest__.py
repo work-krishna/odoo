@@ -15,7 +15,9 @@ results), it has the same look, and the "Search Bar" option of the header in
 the website editor still shows or hides it. It never pushes the icons out of
 the bar: when the cart or the wishlist appears, the field gets narrower. The
 suggestions shown while typing span the bar, from the logo to the menu
-button, rather than the narrow field. Computers keep their header as it is.
+button, rather than the narrow field, and each shows its picture on the left
+with the name, the category and the price one under the other next to it.
+Computers keep their header, and its suggestions, as they are.
 """,
     'category': 'Website/Website',
     'author': 'EMI Platform',

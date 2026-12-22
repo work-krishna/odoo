@@ -2,6 +2,7 @@ import base64
 
 from lxml import html
 
+from odoo.fields import Command
 from odoo.tests import HttpCase, tagged
 from odoo.tools import file_open
 
@@ -20,6 +21,16 @@ class TestHeaderMobileSearch(HttpCase):
         cls._set_views(**{'website.template_header_default': False, 'website.template_header_boxed': True})
         with file_open('web/static/img/odoo-icon-192x192.png', 'rb') as logo:
             cls.website.logo = base64.b64encode(logo.read())
+        # With eCommerce, a product suggested for "Contact", with a category and
+        # a price, for the layout of its suggestion.
+        if 'product.public.category' in cls.env:
+            category = cls.env['product.public.category'].create({'name': 'Accessories'})
+            cls.env['product.template'].create({
+                'name': 'Contact Lens Case',
+                'is_published': True,
+                'list_price': 250.0,
+                'public_categ_ids': [Command.set(category.ids)],
+            })
 
     @classmethod
     def _set_views(cls, **active_by_key):
