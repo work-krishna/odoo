@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- The search field of the menu moves to the bar, between the logo and the
+         icons (cart, ...). Moved, not copied, so the "Search Bar" option keeps
+         working. The phone header is the same for every header template. -->
+    <template id="template_header_mobile" inherit_id="website.template_header_mobile" name="Phone Header: Search Field">
+        <xpath expr="//ul[hasclass('o_header_mobile_buttons_wrap')]" position="before">
+            <ul t-if="is_view_active('website.header_search_box')" class="o_header_mobile_search navbar-nav align-self-center me-2"/>
+        </xpath>
+        <xpath expr="//ul[hasclass('o_header_mobile_buttons_wrap')]/.." position="attributes">
+            <attribute name="class" add="o_header_mobile_search_row" separator=" "/>
+        </xpath>
+        <xpath expr="//ul[hasclass('o_header_mobile_search')]" position="inside">
+            <xpath expr="//t[@t-call='website.placeholder_header_search_box']" position="move"/>
+        </xpath>
+        <!-- No margin below it, which it had in the menu -->
+        <xpath expr="//t[@t-call='website.placeholder_header_search_box']" position="attributes">
+            <attribute name="_classes.f"/>
+        </xpath>
+    </template>
+
+</odoo>

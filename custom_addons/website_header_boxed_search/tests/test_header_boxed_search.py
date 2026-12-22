@@ -62,6 +62,8 @@ class TestHeaderBoxedSearch(HttpCase):
         self.start_tour('/', 'website_header_boxed_search_long_menu')
 
     def test_tour_mobile(self):
+        if self.env['ir.module.module']._get('website_header_mobile_search').state == 'installed':
+            self.skipTest("The field is in the phone header's bar there, not in its menu")
         self.browser_size = '375x667'
         self.touch_enabled = True
         self.start_tour('/', 'website_header_boxed_search_mobile')
