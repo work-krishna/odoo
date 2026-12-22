@@ -6,6 +6,7 @@ from odoo.fields import Command
 from odoo.tests import HttpCase, tagged
 from odoo.tests.common import JsonRpcException
 
+from odoo.addons.sale_order_confirmation import mark_cancelled_orders
 from odoo.addons.sale_order_confirmation.tests.common import OrderConfirmationCommon
 
 
@@ -44,6 +45,37 @@ class TestOrderPortal(HttpCase, OrderConfirmationCommon):
         quotes_page = self.url_open('/my/quotes').text
         self.assertIn(quote.name, quotes_page)
         self.assertNotIn(order.name, quotes_page)
+
+    def test_cancelled_orders_are_orders(self):
+        # An order confirmed and cancelled before this module: no placed date, no confirmation state.
+        old = self._order(website_id=False)
+        old.action_confirm()
+        old._action_cancel()
+        old.write({'confirmation_state': False, 'placed_date': False})
+        # A cart that checkout merged into another one, then cancelled.
+        cart = self._order()
+        cart.order_line.unlink()
+        cart.action_cancel()
+        # Cancelled with a reason, before staff confirmed it.
+        placed = self._placed_order()
+        self._cancel(placed)
+        self.authenticate('sita', 'sita-secret-1234')
+
+        page = self.url_open('/my/orders').text
+        self.assertIn(placed.name, page)
+        self.assertNotIn(old.name, page)
+        self.assertNotIn(cart.name, page)
+
+        self.env.flush_all()
+        mark_cancelled_orders(self.env.cr)
+        self.env.invalidate_all()
+        self.assertEqual(old.confirmation_state, 'cancelled')
+        self.assertEqual(cart.confirmation_state, False)
+        page = self.url_open('/my/orders').text
+        self.assertIn(old.name, page)
+        self.assertNotIn(cart.name, page)
+        listing = self.make_jsonrpc_request('/customer_app/v1/orders', {})
+        self.assertEqual(sorted(o['name'] for o in listing['orders']), sorted([old.name, placed.name]))
 
     def test_order_page_tracker_and_cancel(self):
         order = self._placed_order()

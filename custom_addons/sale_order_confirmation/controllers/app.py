@@ -51,11 +51,7 @@ class OrderConfirmationAppController(http.Controller):
     @http.route('/customer_app/v1/orders', type='jsonrpc', auth='user', methods=['POST'])
     def customer_app_orders(self, limit=20, offset=0, **kwargs):
         """The customer's orders, newest first, each with its current status."""
-        partner = request.env.user.partner_id
-        domain = [
-            ('partner_id', 'child_of', [partner.commercial_partner_id.id]),
-            '|', ('state', '=', 'sale'), ('placed_date', '!=', False),
-        ]
+        domain = request.env['sale.order']._customer_orders_domain(request.env.user.partner_id)
         try:
             limit = max(1, min(int(limit), MAX_PAGE))
             offset = max(0, int(offset))

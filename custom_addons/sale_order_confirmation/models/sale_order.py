@@ -586,6 +586,39 @@ class SaleOrder(models.Model):
             })
         return parcels
 
+    @api.model
+    def _customer_orders_domain(self, partner):
+        """The orders a customer sees as theirs (My Orders, the apps): confirmed and placed
+        orders, and cancelled ones that were orders (`confirmation_state` 'cancelled'). Not
+        carts, quotations, or carts that checkout emptied and cancelled."""
+        return [
+            ('partner_id', 'child_of', [partner.commercial_partner_id.id]),
+            '|', '|',
+            ('state', '=', 'sale'),
+            ('placed_date', '!=', False),
+            ('confirmation_state', '=', 'cancelled'),
+        ]
+
+    def _customer_tracking_return(self):
+        """Goods coming back to the shop: (state, status, notice), or None.
+
+        Here: returns the shop records in Inventory (Return on a delivery). Carriers that bring
+        undelivered parcels back (Nepal Can Move) add their own case."""
+        self.ensure_one()
+        returns = self.picking_ids.filtered(
+            lambda p: p.return_id and p.picking_type_code == 'incoming' and p.state != 'cancel'
+        )
+        if not returns:
+            return None
+        moves = self.order_line.move_ids.filtered(lambda m: m.state == 'done')
+        delivered = sum(moves.filtered(lambda m: m.location_dest_usage == 'customer').mapped('product_qty'))
+        returned = sum(moves.filtered(lambda m: m.location_usage == 'customer').mapped('product_qty'))
+        if returned <= 0:
+            return 'returning', _("Return in progress"), _("A return is in progress for this order.")
+        if returned < delivered:
+            return 'returned', _("Partly returned"), _("We received part of this order back.")
+        return 'returned', _("Returned"), _("We received this order back.")
+
     def _customer_tracking(self):
         """Everything the website and the apps show about the order's progress."""
         self.ensure_one()
@@ -599,10 +632,13 @@ class SaleOrder(models.Model):
             }
         parcels = self._customer_tracking_parcels()
         notice = False
+        returned = self.state == 'sale' and self._customer_tracking_return()
         if self.confirmation_state == 'pending':
             state, status = 'pending', _("Waiting for confirmation")
             notice = _("We'll call you on %s to confirm your order.", self.partner_id.phone) if self.partner_id.phone \
                 else _("We'll contact you to confirm your order.")
+        elif returned:
+            state, status, notice = returned
         elif not parcels or self.state != 'sale':
             state, status = 'placed', _("Order placed")
         else:

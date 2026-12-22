@@ -35,7 +35,8 @@ Depends on `customer_notification`, which sends every customer message (email, S
 ## What the customer sees
 
 - The thank-you page and the "we received your order" message say the shop will call, and on which number.
-- **My Orders** lists placed orders (not under Quotations), each with its status: *Waiting for confirmation*, *Packed*, *Out for delivery*, *Cancelled*...
+- **My Orders** lists every order of the customer, each with its status: *Waiting for confirmation*, *Packed*, *Out for delivery*, *Returned*, *Cancelled*... Placed orders are there (not under Quotations), and so are cancelled ones: an order cancelled after it was placed or confirmed has the confirmation state *Cancelled*. Carts and quotations stay out, even cancelled ones. Orders cancelled before this module was installed get that state when it is installed or upgraded to 1.1, if they had a delivery or an invoice.
+- Returns: *Return in progress* once a return is created on a delivery, then *Partly returned* or *Returned* once it is validated. With Nepal Can Move, *Returning to us* and *Returned to us* while the courier brings an undelivered parcel back.
 - The order page shows a step tracker per parcel, with dates, courier details and the amount to pay on delivery, plus **Cancel order** while the setting allows it. A cancelled order shows why.
 
 ## Old switches
@@ -71,10 +72,12 @@ Same session and JSON-RPC conventions as in `customer_notification`'s README.
  "cancel_reasons": []}
 ```
 
-`state` is `pending` (waiting for a call), `placed`, `active`, `done` or `cancelled`. Dates are UTC. Another customer's order answers "This order does not exist."
+`state` is `pending` (waiting for a call), `placed`, `active`, `done`, `returning`, `returned` or `cancelled`. The list has the same orders as My Orders. Dates are UTC. Another customer's order answers "This order does not exist."
 
 ## Deploying
 
 New stored fields: install it, don't just pull the code. Run `-i customer_notification,sale_order_confirmation` on each database, right after the code is deployed. `sale_order_confirmation_ncm` follows by itself where `delivery_ncm` is installed. Then choose the mode and the alert lines in Website settings. Websites start in *Automatic* mode, so nothing changes for customers until you switch.
+
+Upgrading to 1.1 (My Orders lists cancelled and returned orders): `-u sale_order_confirmation` on each database. It marks the orders cancelled before the module (see *What the customer sees*) and changes portal templates, so pulling the code alone isn't enough.
 
 Tests: `odoo-bin -d <db> --test-tags /sale_order_confirmation`.

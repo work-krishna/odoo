@@ -12,10 +12,7 @@ class OrderConfirmationPortal(CustomerPortal):
     # Placed orders are the customer's orders, even before staff confirm them; and cancelled
     # ones stay there, with the reason.
     def _prepare_orders_domain(self, partner):
-        return [
-            ('partner_id', 'child_of', [partner.commercial_partner_id.id]),
-            '|', ('state', '=', 'sale'), ('placed_date', '!=', False),
-        ]
+        return request.env['sale.order']._customer_orders_domain(partner)
 
     def _prepare_quotations_domain(self, partner):
         return super()._prepare_quotations_domain(partner) + [('placed_date', '=', False)]

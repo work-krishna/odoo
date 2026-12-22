@@ -134,7 +134,12 @@ class TestNcmTracking(NcmCommon):
         order, picking = self._sent_parcel()
         picking._ncm_set_current_status('Order Marked Return')
         self.assertNotIn('ncm_returning', self._codes(picking), "off by default")
-        self.assertIn("way back to us", order._customer_tracking()['parcels'][0]['notice'])
+        tracking = order._customer_tracking()
+        self.assertIn("way back to us", tracking['parcels'][0]['notice'])
+        self.assertEqual((tracking['state'], tracking['status']), ('returning', "Returning to us"))
+        picking._ncm_set_current_status('Returned to Vendor')
+        tracking = order._customer_tracking()
+        self.assertEqual((tracking['state'], tracking['status']), ('returned', "Returned to us"))
 
     def test_collect_at_branch(self):
         collect = self.env.ref('delivery_ncm.delivery_carrier_ncm_branch')

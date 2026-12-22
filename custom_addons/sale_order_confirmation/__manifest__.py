@@ -2,7 +2,7 @@
 
 {
     'name': "Order Confirmation by Phone",
-    'version': '1.0',
+    'version': '1.1',
     'category': 'Website/eCommerce',
     'summary': "Hold website orders until staff call the customer, confirm or cancel them with a reason, "
                "alert the team on duty, and show customers each step of their order.",

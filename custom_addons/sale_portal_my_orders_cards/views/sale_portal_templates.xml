@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- After every other change to the orders table (Order Confirmation by Phone's Status
+         column, sale_stock's Shipping Status...), the table becomes a list of cards. -->
+    <template id="portal_my_orders" inherit_id="sale.portal_my_orders" priority="99" name="My Orders as Cards">
+        <xpath expr="//t[@t-call='portal.portal_table']" position="replace">
+            <t t-if="orders">
+                <ul class="o_my_orders list-unstyled d-flex flex-column gap-3 mb-0">
+                    <li t-foreach="orders" t-as="order">
+                        <t t-call="sale_portal_my_orders_cards.order_card"/>
+                    </li>
+                </ul>
+                <div t-if="pager" class="o_portal_pager d-flex justify-content-center my-3">
+                    <t t-call="portal.pager"/>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- One order. Takes `order` (sudo). -->
+    <template id="order_card" name="My Orders: Order Card">
+        <t t-set="card" t-value="order._my_orders_card_values()"/>
+        <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': order.currency_id}"/>
+        <article t-attf-class="o_my_orders_card card #{'o_my_orders_card_cancelled' if order.state == 'cancel' else ''}">
+            <div class="o_my_orders_head card-header">
+                <a class="o_my_orders_ref stretched-link fw-bold" t-att-href="order.get_portal_url()" t-out="order.name">S00008</a>
+                <span class="o_my_orders_date text-muted small">
+                    Ordered <t t-out="card['date']" t-options="{'widget': 'date', 'format': 'd MMM yyyy'}"/>
+                </span>
+                <span class="o_my_orders_status">
+                    <t t-call="sale_order_confirmation.order_status_badge"/>
+                </span>
+                <span class="o_my_orders_total fw-bold" t-out="order.amount_total" t-options="money"/>
+            </div>
+            <ul class="o_my_orders_lines list-unstyled mb-0">
+                <li t-foreach="card['products']" t-as="line" class="o_my_orders_line">
+                    <img class="o_my_orders_img" t-att-src="line._my_orders_image_url()" alt=""
+                         loading="lazy" width="56" height="56"/>
+                    <span class="o_my_orders_name" t-out="line.name_short">Huawei Freebuds 7i</span>
+                    <span class="o_my_orders_price">
+                        <span class="o_my_orders_calc text-muted">
+                            <t t-out="line.price_reduce_taxinc" t-options="money"/>
+                            × Qty: <t t-out="line._my_orders_quantity()">1</t>
+                        </span>
+                        <span class="o_my_orders_amount">
+                            <span class="o_my_orders_equals text-muted">=</span>
+                            <t t-out="line.price_total" t-options="money"/>
+                        </span>
+                    </span>
+                </li>
+                <li t-if="card['more']" class="o_my_orders_more text-muted small">
+                    <t t-if="card['more'] == 1">+ 1 more item</t>
+                    <t t-else="">+ <t t-out="card['more']">2</t> more items</t>
+                </li>
+                <li t-foreach="card['others']" t-as="line" class="o_my_orders_line o_my_orders_line_other">
+                    <span class="o_my_orders_img text-muted">
+                        <i t-attf-class="fa #{'fa-truck' if line._is_delivery() else 'fa-tag'}" role="img"
+                           t-att-aria-label="'Delivery' if line._is_delivery() else 'Discount'"/>
+                    </span>
+                    <span class="o_my_orders_name" t-out="line._my_orders_name()">Home delivery</span>
+                    <span class="o_my_orders_price">
+                        <span class="o_my_orders_amount">
+                            <t t-if="line._is_delivery() and order.currency_id.is_zero(line.price_total)">Free</t>
+                            <t t-else="" t-out="line.price_total" t-options="money"/>
+                        </span>
+                    </span>
+                </li>
+            </ul>
+        </article>
+    </template>
+
+</odoo>

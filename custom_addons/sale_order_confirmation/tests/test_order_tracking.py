@@ -1,6 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo.tests import tagged
+from odoo.fields import Command
+from odoo.tests import Form, tagged
 
 from odoo.addons.sale_order_confirmation.tests.common import OrderConfirmationCommon
 
@@ -58,6 +59,41 @@ class TestOrderTracking(OrderConfirmationCommon):
         self.assertEqual(tracking['state'], 'cancelled')
         self.assertEqual(tracking['notice'], self.reason_out_of_stock.customer_message)
         self.assertFalse(tracking['parcels'])
+
+    def _return(self, picking, quantity, validate=True):
+        wizard = Form(self.env['stock.return.picking'].with_context(
+            active_ids=picking.ids, active_id=picking.id, active_model='stock.picking',
+        )).save()
+        wizard.product_return_moves.quantity = quantity
+        returned = self.env['stock.picking'].browse(wizard.action_create_returns()['res_id'])
+        if validate:
+            returned.move_ids.write({'quantity': quantity, 'picked': True})
+            returned._action_done()
+        return returned
+
+    def test_returned(self):
+        order = self._order(order_line=[Command.create({'product_id': self.product.id, 'product_uom_qty': 2})])
+        self._checkout_cod(order)
+        self._confirm(order)
+        picking = order.picking_ids
+        picking.move_ids.write({'quantity': 2, 'picked': True})
+        picking.button_validate()
+        self.assertEqual(order._customer_tracking()['state'], 'done')
+
+        first = self._return(picking, 1, validate=False)
+        tracking = order._customer_tracking()
+        self.assertEqual((tracking['state'], tracking['status']), ('returning', "Return in progress"))
+        self.assertEqual(len(tracking['parcels']), 1, "a return isn't a parcel to the customer")
+
+        first.move_ids.write({'quantity': 1, 'picked': True})
+        first._action_done()
+        tracking = order._customer_tracking()
+        self.assertEqual((tracking['state'], tracking['status']), ('returned', "Partly returned"))
+
+        self._return(picking, 1)
+        tracking = order._customer_tracking()
+        self.assertEqual((tracking['state'], tracking['status']), ('returned', "Returned"))
+        self.assertEqual(order._customer_tracking_values()['state'], 'returned')
 
     def test_app_values_are_plain_json(self):
         order = self._order()

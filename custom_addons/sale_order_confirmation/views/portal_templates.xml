@@ -16,10 +16,12 @@
             <div t-attf-class="alert d-flex align-items-start gap-2 #{
                      'alert-danger' if tracking['state'] == 'cancelled'
                      else 'alert-success' if tracking['state'] == 'done'
+                     else 'alert-warning' if tracking['state'] in ('returning', 'returned')
                      else 'alert-info'}" role="status">
                 <i t-attf-class="fa fa-lg mt-1 #{
                      'fa-times-circle' if tracking['state'] == 'cancelled'
                      else 'fa-check-circle' if tracking['state'] == 'done'
+                     else 'fa-undo' if tracking['state'] in ('returning', 'returned')
                      else 'fa-phone' if tracking['state'] == 'pending'
                      else 'fa-truck'}"/>
                 <div class="flex-grow-1">
@@ -129,6 +131,16 @@
         </xpath>
     </template>
 
+    <!-- An order's status as a badge. Takes `order`. -->
+    <template id="order_status_badge" name="Order Status Badge">
+        <t t-set="order_tracking" t-value="order.sudo()._customer_tracking()"/>
+        <span t-attf-class="badge rounded-pill o_order_status_badge #{
+              'text-bg-danger' if order_tracking['state'] == 'cancelled'
+              else 'text-bg-success' if order_tracking['state'] == 'done'
+              else 'text-bg-warning' if order_tracking['state'] in ('returning', 'returned')
+              else 'text-bg-info'}" t-out="order_tracking['status']">Packed</span>
+    </template>
+
     <!-- My Orders: placed orders are orders, not quotations; show where each one is. -->
     <template id="portal_my_orders" inherit_id="sale.portal_my_orders" name="Order status in My Orders">
         <xpath expr="//thead/tr/th[@name='order_total']" position="before">
@@ -136,11 +148,7 @@
         </xpath>
         <xpath expr="//td[@name='order_amount_total']" position="before">
             <td class="text-end">
-                <t t-set="order_tracking" t-value="order.sudo()._customer_tracking()"/>
-                <span t-attf-class="badge rounded-pill #{
-                      'text-bg-danger' if order_tracking['state'] == 'cancelled'
-                      else 'text-bg-success' if order_tracking['state'] == 'done'
-                      else 'text-bg-info'}" t-out="order_tracking['status']">Packed</span>
+                <t t-call="sale_order_confirmation.order_status_badge"/>
             </td>
         </xpath>
     </template>
