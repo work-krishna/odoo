@@ -27,6 +27,12 @@
         }
     }
 
+    // What the suggestions are placed against (search_bar_results.js), from
+    // the start rather than once they are shown.
+    .o_searchbar_form {
+        position: relative;
+    }
+
     // "(12 found)" in the button on results pages: no room for it here.
     .oe_search_found {
         display: none;

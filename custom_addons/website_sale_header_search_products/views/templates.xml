@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- The search field of every header (computer and phone): products only,
+         with the shop as the results page. -->
+    <template id="header_search_box_input" inherit_id="website.header_search_box_input" name="Header Search: Products Only">
+        <xpath expr="//t[@t-call='website.website_search_box_input']" position="attributes">
+            <attribute name="search_type.f">products</attribute>
+            <attribute name="action.f">/shop</attribute>
+        </xpath>
+    </template>
+
+</odoo>

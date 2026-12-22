@@ -13,8 +13,9 @@ the logo and the icons. It is moved, not copied: the menu no longer has one.
 The field searches like the menu's did (Enter or its button opens the
 results), it has the same look, and the "Search Bar" option of the header in
 the website editor still shows or hides it. It never pushes the icons out of
-the bar: when the cart or the wishlist appears, the field gets narrower.
-Computers keep their header as it is.
+the bar: when the cart or the wishlist appears, the field gets narrower. The
+suggestions shown while typing span the bar, from the logo to the menu
+button, rather than the narrow field. Computers keep their header as it is.
 """,
     'category': 'Website/Website',
     'author': 'EMI Platform',
@@ -26,6 +27,7 @@ Computers keep their header as it is.
     'assets': {
         'web.assets_frontend': [
             'website_header_mobile_search/static/src/scss/header_mobile_search.scss',
+            'website_header_mobile_search/static/src/interactions/search_bar_results.js',
         ],
         'web.assets_tests': [
             'website_header_mobile_search/static/tests/tours/**/*',

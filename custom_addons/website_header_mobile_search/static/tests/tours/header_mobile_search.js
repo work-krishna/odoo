@@ -85,6 +85,23 @@ function steps(minWidth, minWidthWithIcons) {
             run: "edit Contact",
         },
         {
+            content: "The suggestions span the bar, from the logo to the menu button",
+            trigger: `${search} .o_dropdown_menu:has(.dropdown-item, .dropdown-item-text)`,
+            run() {
+                const barEl = document.querySelector(`${bar} .o_main_nav`);
+                const style = getComputedStyle(barEl);
+                const barBox = barEl.getBoundingClientRect();
+                const left = barBox.left + parseFloat(style.paddingLeft);
+                const right = barBox.right - parseFloat(style.paddingRight);
+                const menu = document.querySelector(`${search} .o_dropdown_menu`).getBoundingClientRect();
+                if (Math.abs(menu.left - left) > 1 || Math.abs(menu.right - right) > 1) {
+                    throw new Error(
+                        `The suggestions go from ${menu.left} to ${menu.right}, the bar from ${left} to ${right}`
+                    );
+                }
+            },
+        },
+        {
             content: "Search",
             trigger: `${search} .oe_search_button`,
             run: "click",
@@ -94,8 +111,9 @@ function steps(minWidth, minWidthWithIcons) {
             content: "The results, with the search in the field",
             trigger: `${search} input[name="search"]:value(Contact)`,
             run() {
-                if (window.location.pathname !== "/website/search") {
-                    throw new Error(`On ${window.location.pathname}, not on the results`);
+                // The shop when its header search is for products only
+                if (new URLSearchParams(window.location.search).get("search") !== "Contact") {
+                    throw new Error(`On ${window.location.href}, not on the results`);
                 }
                 if (document.querySelector(`${search} .oe_search_found`)?.offsetWidth) {
                     throw new Error('"(… found)" squeezes the field');

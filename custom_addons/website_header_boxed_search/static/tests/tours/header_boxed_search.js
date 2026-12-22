@@ -85,8 +85,10 @@ registry.category('web_tour.tours').add('website_header_boxed_search', {
             run: 'edit Contact',
         },
         {
+            // What they are depends on the search type: the "Contact us" page,
+            // or "No results" when the header searches products only.
             content: 'Its suggestions',
-            trigger: `${search} .o_dropdown_menu a.dropdown-item:contains(Contact)`,
+            trigger: `${search} .o_dropdown_menu:has(a.dropdown-item:contains(Contact), .dropdown-item-text)`,
         },
     ],
 });
