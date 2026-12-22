@@ -1,0 +1,89 @@
+// Web view of documents (report_type=html): the invoice frame of the customer
+// portal, Print > Preview. The PDF renders its pages in `.o_body_pdf`, and
+// `screen` keeps the zoom out of printing.
+
+// Phones: the document at the size of a page fitted to the screen. `main` is
+// zoomed rather than the body, so that `#wrapwrap`, whose height sizes the
+// portal's frame (account_sidebar.js), measures the zoomed height. The body's
+// side margins sit outside `main`, so they are scaled here by hand.
+@media screen and (max-width: 575.98px) {
+    .o_body_html {
+        padding-left: $o-default-report-margins * .5;
+        padding-right: $o-default-report-margins * .5;
+
+        #wrapwrap > main {
+            zoom: .5;
+        }
+    }
+}
+
+@media screen and (min-width: 576px) and (max-width: 767.98px) {
+    .o_body_html {
+        padding-left: $o-default-report-margins * .75;
+        padding-right: $o-default-report-margins * .75;
+
+        #wrapwrap > main {
+            zoom: .75;
+        }
+    }
+}
+
+// Folder layout. Core gives the web view's header no height (`h-0`), draws its
+// background and the tab with the document title at fixed places (174 px from
+// the top), and starts the document 174 px down. Here the header takes its
+// content's height, the background stretches over it and the tab sits under
+// it, so nothing can overlap whatever the logo, tagline or width.
+.o_body_html .header.o_folder_header {
+    height: auto !important;
+    position: relative;
+    padding-bottom: 4rem; // The tab (3rem) and a gap before the document.
+
+    > .o_folder_header_container {
+        // Over the header and the body's side margins, as core places it (the
+        // tab's title keeps those margins on its side). The header no longer
+        // starts at the top of the page, so it is the reference now.
+        top: 0 !important;
+        bottom: 0;
+        left: -$o-default-report-margins !important;
+        right: -$o-default-report-margins;
+        width: auto !important;
+        display: flex;
+        flex-direction: column;
+
+        > svg:first-child {
+            flex: 1 1 0;
+            min-height: 0;
+            height: auto;
+        }
+
+        > .o_folder_adaptative_shape {
+            flex: 0 0 auto;
+
+            // When the title takes most of the row (narrow screens), the plain part
+            // gives way, not the angle. An svg without a width would otherwise keep
+            // 300 px (its default size) and squeeze the angle away.
+            > svg:first-child {
+                min-width: 0;
+            }
+
+            > .o_folder_angle_shape {
+                flex-shrink: 0;
+            }
+        }
+
+        // Their `o_folder_bleed` shapes run to the edges of the window.
+        > svg:first-child,
+        > .o_folder_adaptative_shape > svg:first-child {
+            overflow: visible;
+        }
+    }
+
+    + .article.o_report_layout_folder {
+        margin-top: 0 !important;
+
+        // Core's stand-in for the PDF's header area.
+        > .pt-2:first-child {
+            margin-top: 0 !important;
+        }
+    }
+}

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- After payment_custom's version of the box (heading, card, "Communication"). -->
+    <template id="state_header" inherit_id="payment.state_header" priority="20">
+        <xpath expr="//t[@t-set='waiting_heading']" position="before">
+            <!-- `invoice` and `sale_order` are the documents of the portal's invoice and order
+                 pages; elsewhere they're undefined (None) and nothing changes. -->
+            <t t-set="cod_amount_due"
+               t-value="tx._get_cod_portal_amount_due(invoice=invoice, sale_order=sale_order)"
+            />
+            <t t-set="cod_nothing_due"
+               t-value="cod_amount_due and cod_amount_due[1].is_zero(cod_amount_due[0])"
+            />
+        </xpath>
+
+        <!-- The amount due instead of "The delivery staff will collect payment upon delivery",
+             which contradicted a paid invoice. -->
+        <xpath expr="//t[@t-if='not status_message']" position="before">
+            <t t-if="cod_amount_due" t-set="status_message">
+                <p class="mb-0">
+                    Amount due:
+                    <strong name="cod_amount_due"
+                            t-out="cod_amount_due[0]"
+                            t-options="{'widget': 'monetary', 'display_currency': cod_amount_due[1]}"
+                    />
+                </p>
+            </t>
+        </xpath>
+
+        <!-- "Finalize your payment" -->
+        <xpath expr="//h1[contains(@t-if, 'custom')]" position="attributes">
+            <attribute name="t-if" add="not cod_nothing_due" separator="and"/>
+        </xpath>
+
+        <xpath expr="//div[@id='o_payment_status_message_details']//strong[hasclass('mt-auto')]" position="replace">
+            <strong class="mt-auto">Reference Number: </strong>
+        </xpath>
+    </template>
+
+</odoo>

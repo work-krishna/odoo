@@ -1,0 +1,33 @@
+// A finger on the chat button or a folded chat moves it (chat_hub_patch.js) instead
+// of scrolling the page, and a long press opens no text selection or menu.
+.o-mail-ChatHub-bubbles {
+    .o-livechat-LivechatButton, .o-mail-ChatBubble {
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    &.o-livechat-isDragging {
+        cursor: grabbing;
+    }
+
+    // Button on the left half of the screen: its notification text opens on its right.
+    &.o-livechat-atLeft .o-livechat-LivechatButton-notification {
+        right: auto;
+        left: 4.5em;
+        transform-origin: 0 100%;
+    }
+}
+
+.o-livechat-LivechatButton-notificationClose {
+    padding: .25em;
+    margin: -.25em -.5em -.25em 0;
+    line-height: 1;
+    opacity: .5;
+    cursor: pointer;
+
+    &:hover {
+        opacity: 1;
+    }
+}

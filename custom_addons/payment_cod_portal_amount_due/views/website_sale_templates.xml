@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- The shop's order confirmation page (/shop/confirmation). -->
+    <template id="payment_confirmation_status" inherit_id="website_sale.payment_confirmation_status">
+        <xpath expr="//div[@id='order_reference']/b" position="replace">
+            <b>Reference Number: </b>
+        </xpath>
+    </template>
+
+</odoo>

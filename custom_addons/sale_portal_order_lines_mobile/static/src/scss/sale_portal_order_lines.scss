@@ -1,0 +1,49 @@
+// Phones: each row of the order's products table (sale.sale_order_portal_content)
+// becomes a wrapping flex row; product rows put their name on a line of its own.
+// The cells keep Bootstrap's table borders, so rows stay separated. Cells
+// hidden on phones (unit price, discount, taxes) keep their d-none.
+@include media-breakpoint-down(sm) {
+    #sales_order_table {
+        display: block;
+
+        > thead {
+            display: none;
+        }
+
+        > tbody {
+            display: block;
+
+            > tr {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: baseline;
+
+                > td {
+                    display: block;
+                }
+
+                > td:first-child {
+                    flex: 1 1 auto;
+
+                    // website_sale caps the name (link or span) at 35vw.
+                    > * {
+                        max-width: none !important;
+                    }
+                }
+
+                &[name="tr_product"], &[name="tr_combo"] {
+                    > td:first-child {
+                        flex-basis: 100%;
+                        padding-bottom: 0;
+                        border-bottom-width: 0;
+                    }
+
+                    > td[name$="_quantity"] {
+                        flex: 1 1 auto;
+                        text-align: start !important;
+                    }
+                }
+            }
+        }
+    }
+}

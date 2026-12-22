@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="external_layout_folder" inherit_id="web.external_layout_folder">
+        <!-- Marks the Folder layout's header, so the stylesheet can find it and the
+             document that follows it. The header's class is a t-attf-class, which
+             hasclass() can't match, hence the path through its static child. -->
+        <xpath expr="//div[hasclass('o_folder_header_container')]/.." position="attributes">
+            <attribute name="t-attf-class" add="o_folder_header" separator=" "/>
+        </xpath>
+
+        <!-- Web view only (the PDF keeps core's header): the background fills the
+             header whatever its height, and it carries on past the page's side
+             margins, to the edges of the window. The window cuts what goes beyond
+             (the body hides horizontal overflow). Attributes rather than CSS
+             geometry, which not every browser supports. -->
+        <xpath expr="//div[hasclass('o_folder_header_container')]/*[local-name()='svg']/*[local-name()='rect']" position="attributes">
+            <attribute name="t-att-height">'100%' if report_type != 'pdf' else header_shape_height</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o_folder_header_container')]/*[local-name()='svg']/*[local-name()='rect']" position="after">
+            <t t-if="report_type != 'pdf'">
+                <rect xmlns="http://www.w3.org/2000/svg" class="o_folder_bleed" x="-5000" width="5000" height="100%"/>
+                <rect xmlns="http://www.w3.org/2000/svg" class="o_folder_bleed" x="100%" width="5000" height="100%"/>
+            </t>
+        </xpath>
+        <!-- The coloured part of the tab's row, on the side away from the title. -->
+        <xpath expr="//div[hasclass('o_folder_adaptative_shape')]/*[local-name()='svg'][1]/*[local-name()='rect']" position="after">
+            <rect xmlns="http://www.w3.org/2000/svg" t-if="report_type != 'pdf'" class="o_folder_bleed"
+                  t-att-x="'100%' if is_rtl else '-5000'" width="5000" height="100%"/>
+        </xpath>
+    </template>
+
+</odoo>

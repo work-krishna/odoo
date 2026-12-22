@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="report_invoice_document" inherit_id="account.report_invoice_document">
+        <!-- A sales order without a customer reference gives the invoice its own
+             number as reference (sale.order._prepare_invoice), the same as Source. -->
+        <xpath expr="//div[@name='origin']" position="attributes">
+            <attribute name="t-if">o.invoice_origin and o.invoice_origin != o.ref</attribute>
+        </xpath>
+        <!-- What to write on a transfer: of no use once the invoice is paid. -->
+        <xpath expr="//p[@name='payment_communication']/.." position="attributes">
+            <attribute name="t-if" add="o.payment_state not in ('paid', 'in_payment', 'reversed')" separator="and"/>
+        </xpath>
+    </template>
+
+</odoo>

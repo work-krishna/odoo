@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Shown after paying an invoice from the portal with a custom provider. -->
+    <template id="portal_invoice_success" inherit_id="account.portal_invoice_success">
+        <xpath expr="//div[contains(@t-if, 'pending_msg')]/b" position="replace">
+            <b>Reference Number: </b>
+        </xpath>
+    </template>
+
+</odoo>

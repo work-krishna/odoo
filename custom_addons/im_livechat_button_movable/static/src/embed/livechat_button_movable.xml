@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-inherit="im_livechat.LivechatButton" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o-livechat-LivechatButton-notification')]" position="attributes">
+            <attribute name="t-if">isTextShown</attribute>
+            <attribute name="class" add="d-flex align-items-center gap-2" separator=" "/>
+        </xpath>
+        <!-- Inside the button: `.stop` keeps the click from also opening the chat. -->
+        <xpath expr="//div[hasclass('o-livechat-LivechatButton-notification')]/p" position="after">
+            <span class="o-livechat-LivechatButton-notificationClose text-dark flex-shrink-0"
+                  role="button"
+                  title="Hide"
+                  aria-label="Hide"
+                  t-on-click.stop="hideText"
+            >
+                <i class="oi oi-close"/>
+            </span>
+        </xpath>
+    </t>
+
+    <!-- Core shows its "..." menu ("Reset initial position") whenever the bubbles have
+         been moved, i.e. on every page once the place is remembered. Visitors drag the
+         button back instead. -->
+    <t t-inherit="mail.ChatHub" t-inherit-mode="extension">
+        <xpath expr="//Dropdown[@state='options']" position="attributes">
+            <attribute name="t-if">chatHub.showConversations and !chatHub.compact</attribute>
+        </xpath>
+    </t>
+
+</templates>
