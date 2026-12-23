@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- After every other change to the invoices table (account_payment's Pay Now and
+         installment columns...), the table becomes a list of cards. -->
+    <template id="portal_my_invoices" inherit_id="account.portal_my_invoices" priority="99" name="My Invoices as Cards">
+        <xpath expr="//t[@t-call='portal.portal_table']" position="replace">
+            <t t-if="invoices">
+                <ul class="o_portal_cards list-unstyled d-flex flex-column gap-3 mb-0">
+                    <li t-foreach="invoices" t-as="invoice_data">
+                        <t t-call="account_portal_my_invoices_cards.invoice_card">
+                            <t t-set="invoice" t-value="invoice_data['invoice'].sudo()"/>
+                        </t>
+                    </li>
+                </ul>
+                <div t-if="pager" class="o_portal_pager d-flex justify-content-center my-3">
+                    <t t-call="portal.pager"/>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- One invoice or credit note. Takes `invoice` (sudo) and `invoice_data` (installments). -->
+    <template id="invoice_card" name="My Invoices: Invoice Card">
+        <t t-set="card" t-value="invoice._my_invoices_card_values()"/>
+        <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': invoice.currency_id}"/>
+        <t t-set="date_format" t-value="{'widget': 'date', 'format': 'd MMM yyyy'}"/>
+        <t t-set="pay" t-value="invoice._has_to_be_paid()"/>
+        <article t-attf-class="o_portal_card o_portal_card_invoice card #{'o_portal_card_muted' if invoice.state == 'cancel' or invoice.payment_state == 'reversed' else ''}">
+            <div class="o_portal_card_head card-header">
+                <a class="o_portal_card_ref stretched-link fw-bold" t-att-href="invoice.get_portal_url()">
+                    <t t-if="invoice.name != '/'" t-out="invoice.name">INV/2083-84/0002</t>
+                    <em t-else="">Draft Invoice</em>
+                </a>
+                <span class="o_portal_card_date text-muted small">
+                    <span t-if="card['refund']" class="fw-semibold">Credit note</span>
+                    <span t-if="invoice.invoice_date">
+                        <t t-if="card['refund']">Issued</t><t t-else="">Invoiced</t>
+                        <t t-out="invoice.invoice_date" t-options="date_format"/>
+                    </span>
+                    <span t-if="card['to_pay'] and not card['refund'] and invoice.invoice_date_due"
+                          t-att-class="'o_portal_card_overdue text-danger' if card['overdue'] else None">
+                        Due <t t-out="invoice.invoice_date_due" t-options="date_format"/>
+                    </span>
+                    <span t-if="invoice.payment_state == 'partial'">
+                        To pay <t t-out="invoice.amount_residual" t-options="money"/>
+                    </span>
+                    <span t-if="invoice_data.get('installment_state') in ('next', 'overdue')"
+                          t-att-class="'text-danger' if invoice_data['installment_state'] == 'overdue' else None">
+                        Next payment <t t-out="invoice_data['next_amount_to_pay']" t-options="money"/>
+                        <t t-if="invoice_data['installment_state'] == 'overdue'">(overdue)</t>
+                    </span>
+                </span>
+                <span class="o_portal_card_status">
+                    <span t-attf-class="badge rounded-pill o_invoice_status_badge #{card['badge']}" t-out="card['status']">Paid</span>
+                </span>
+                <span class="o_portal_card_total fw-bold" t-out="invoice.amount_total" t-options="money"/>
+            </div>
+            <ul class="o_portal_card_lines list-unstyled mb-0">
+                <li t-foreach="card['products']" t-as="line" class="o_portal_card_line">
+                    <img class="o_portal_card_img" t-att-src="line._my_invoices_image_url()" alt=""
+                         loading="lazy" width="56" height="56"/>
+                    <span class="o_portal_card_name" t-out="line._my_invoices_name()">Huawei Freebuds 7i</span>
+                    <span class="o_portal_card_price">
+                        <span class="o_portal_card_calc text-muted">
+                            <t t-out="line._my_invoices_unit_price()" t-options="money"/>
+                            × Qty: <t t-out="line._my_invoices_quantity()">1</t>
+                        </span>
+                        <span class="o_portal_card_amount">
+                            <span class="o_portal_card_equals text-muted">=</span>
+                            <t t-out="line.price_total" t-options="money"/>
+                        </span>
+                    </span>
+                </li>
+                <li t-if="card['more']" class="o_portal_card_more text-muted small">
+                    <t t-if="card['more'] == 1">+ 1 more item</t>
+                    <t t-else="">+ <t t-out="card['more']">2</t> more items</t>
+                </li>
+                <li t-foreach="card['others']" t-as="line" class="o_portal_card_line o_portal_card_line_other">
+                    <t t-set="is_delivery" t-value="line._my_invoices_is_delivery()"/>
+                    <span class="o_portal_card_img text-muted">
+                        <i t-attf-class="fa #{'fa-truck' if is_delivery else 'fa-tag'}" role="img"
+                           t-att-aria-label="'Delivery' if is_delivery else 'Discount'"/>
+                    </span>
+                    <span class="o_portal_card_name" t-out="line._my_invoices_name()">Home delivery</span>
+                    <span class="o_portal_card_price">
+                        <span class="o_portal_card_amount">
+                            <t t-if="is_delivery and invoice.currency_id.is_zero(line.price_total)">Free</t>
+                            <t t-else="" t-out="line.price_total" t-options="money"/>
+                        </span>
+                    </span>
+                </li>
+            </ul>
+            <div t-if="card['orders'] or pay" class="o_portal_card_foot small">
+                <span t-if="card['orders']" class="text-muted">
+                    <t t-if="len(card['orders']) == 1">Order</t><t t-else="">Orders</t>
+                    <t t-foreach="card['orders']" t-as="sale_order">
+                        <a t-att-href="sale_order.get_portal_url()" t-out="sale_order.name">S00026</a><t t-if="not sale_order_last">, </t>
+                    </t>
+                </span>
+                <a t-if="pay" class="btn btn-sm btn-primary"
+                   t-att-href="invoice.get_portal_url(anchor='portal_pay', query_string='&amp;payment=True')">
+                    <i class="fa fa-arrow-circle-right me-1"/>Pay now
+                </a>
+            </div>
+        </article>
+    </template>
+
+</odoo>

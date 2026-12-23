@@ -1,6 +1,6 @@
 {
     'name': 'Sales: My Orders as Cards',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': 'My Orders shows each order as a card: reference, date, status and total, then '
                'each product with its picture, unit price x quantity = amount',
     'description': """
@@ -37,7 +37,7 @@ Order Confirmation by Phone.
     ],
     'assets': {
         'web.assets_frontend': [
-            'sale_portal_my_orders_cards/static/src/scss/my_orders_cards.scss',
+            'sale_portal_my_orders_cards/static/src/scss/portal_cards.scss',
         ],
     },
     'installable': True,

@@ -1,7 +1,8 @@
-// My Orders (/my/orders): one card per order. Phones first; from md (768 px) the header
-// and each product take one row.
+// Cards of the customer portal: My Orders (/my/orders), and My Invoices with
+// account_portal_my_invoices_cards. Phones first; from md (768 px) the header and each
+// product take one row.
 
-.o_my_orders_card {
+.o_portal_card {
     transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
 
     &:hover, &:focus-within {
@@ -9,7 +10,7 @@
         box-shadow: 0 .125rem .5rem rgba(0, 0, 0, .08);
     }
 
-    .o_my_orders_ref:focus-visible {
+    .o_portal_card_ref:focus-visible {
         outline: none;
 
         &::after {
@@ -21,7 +22,7 @@
 }
 
 // Header: "S00008 [Packed]" over "Ordered 14 Dec 2026  Rs 177,587".
-.o_my_orders_head {
+.o_portal_card_head {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -30,12 +31,19 @@
     align-items: center;
     gap: .125rem .75rem;
 
-    .o_my_orders_ref { grid-area: ref; }
-    .o_my_orders_date { grid-area: date; }
-    .o_my_orders_status { grid-area: status; justify-self: end; }
-    .o_my_orders_total { grid-area: total; justify-self: end; white-space: nowrap; }
+    .o_portal_card_ref { grid-area: ref; }
+    .o_portal_card_status { grid-area: status; justify-self: end; }
+    .o_portal_card_total { grid-area: total; justify-self: end; white-space: nowrap; text-align: end; }
 
-    .o_order_status_badge {
+    // Dates (and an invoice's due date or kind): they wrap rather than push the total away.
+    .o_portal_card_date {
+        grid-area: date;
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: .75rem;
+    }
+
+    .badge {
         white-space: normal;
         text-align: end;
     }
@@ -48,7 +56,7 @@
 }
 
 // A product: picture | name, then "17,490.00 ₨ × Qty: 1" and "= 17,490.00 ₨" under the name.
-.o_my_orders_line {
+.o_portal_card_line {
     display: grid;
     grid-template-columns: 3rem minmax(0, 1fr);
     grid-template-areas:
@@ -58,7 +66,7 @@
     gap: .25rem .75rem;
     padding: .75rem var(--bs-card-cap-padding-x, 1rem);
 
-    & + &, .o_my_orders_more + & {
+    & + &, .o_portal_card_more + & {
         border-top: var(--bs-border-width) solid var(--bs-border-color-translucent);
     }
 
@@ -71,7 +79,7 @@
 
 // Unit price × quantity, then the amount at the end of the line. On a narrow phone the
 // amount takes a line of its own rather than breaking the unit price.
-.o_my_orders_price {
+.o_portal_card_price {
     grid-area: price;
     display: flex;
     flex-wrap: wrap;
@@ -84,7 +92,7 @@
     }
 }
 
-.o_my_orders_img {
+.o_portal_card_img {
     grid-area: img;
     width: 3rem;
     height: 3rem;
@@ -98,7 +106,7 @@
     }
 }
 
-.o_my_orders_name {
+.o_portal_card_name {
     grid-area: name;
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -108,12 +116,12 @@
     overflow-wrap: anywhere;
 }
 
-.o_my_orders_calc {
+.o_portal_card_calc {
     font-size: $font-size-sm;
     white-space: nowrap;
 }
 
-.o_my_orders_amount {
+.o_portal_card_amount {
     margin-left: auto;
     font-weight: $font-weight-semibold;
     white-space: nowrap;
@@ -125,7 +133,7 @@
     }
 }
 
-.o_my_orders_more {
+.o_portal_card_more {
     padding: 0 var(--bs-card-cap-padding-x, 1rem) .75rem calc(3rem + .75rem + var(--bs-card-cap-padding-x, 1rem));
 
     @include media-breakpoint-up(md) {
@@ -134,7 +142,7 @@
 }
 
 // Delivery charge, discount: one row, an icon in the picture's place.
-.o_my_orders_line_other {
+.o_portal_card_line_other {
     grid-template-columns: 3rem minmax(0, 1fr) auto;
     grid-template-areas: "img name price";
     padding-top: .5rem;
@@ -144,27 +152,47 @@
         grid-template-columns: 3.5rem minmax(0, 1fr) auto;
     }
 
-    .o_my_orders_img {
+    .o_portal_card_img {
         height: auto;
         background: none;
         text-align: center;
     }
 
-    .o_my_orders_name {
+    .o_portal_card_name {
         font-size: $font-size-sm;
     }
 
-    .o_my_orders_amount {
+    .o_portal_card_amount {
         font-weight: $font-weight-normal;
     }
 }
 
-.o_my_orders_card_cancelled {
-    .o_my_orders_lines {
+.o_portal_card_muted {
+    .o_portal_card_lines {
         opacity: .65;
     }
 
-    img.o_my_orders_img {
+    img.o_portal_card_img {
         filter: grayscale(1);
+    }
+}
+
+// Links and buttons of their own (the source order, Pay now), above the link of the card.
+.o_portal_card_foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    padding: .5rem var(--bs-card-cap-padding-x, 1rem);
+    border-top: var(--bs-border-width) solid var(--bs-border-color-translucent);
+
+    a, .btn {
+        position: relative;
+        z-index: 2;
+    }
+
+    .btn:only-child {
+        margin-left: auto;
     }
 }

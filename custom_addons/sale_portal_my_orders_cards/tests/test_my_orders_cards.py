@@ -89,33 +89,33 @@ class TestMyOrdersCards(MyOrdersCardsCommon):
         self.authenticate('sita', 'sita-secret-1234')
 
         page = html.fromstring(self.url_open('/my/orders').text)
-        cards = find(page, 'o_my_orders_card')
-        refs = [text(card, 'o_my_orders_ref') for card in cards]
+        cards = find(page, 'o_portal_card')
+        refs = [text(card, 'o_portal_card_ref') for card in cards]
         self.assertEqual(sorted(refs), sorted([big.name, cancelled.name]), "no cart, no quotation")
         self.assertFalse(find(page, 'o_portal_my_doc_table'), "the table is gone")
 
         card = cards[refs.index(big.name)]
-        self.assertEqual(find(card, 'o_my_orders_ref')[0].get('href'), big.get_portal_url())
-        products = [line for line in find(card, 'o_my_orders_line') if 'o_my_orders_line_other' not in line.get('class')]
+        self.assertEqual(find(card, 'o_portal_card_ref')[0].get('href'), big.get_portal_url())
+        products = [line for line in find(card, 'o_portal_card_line') if 'o_portal_card_line_other' not in line.get('class')]
         self.assertEqual(len(products), 3)
-        self.assertEqual(text(products[0], 'o_my_orders_name'), LONG_NAME)
-        self.assertIn('Qty: 2', text(products[0], 'o_my_orders_calc'))
-        self.assertIn('2,000.00', text(products[0], 'o_my_orders_amount'))
-        self.assertEqual(text(card, 'o_my_orders_more'), '+ 1 more item')
-        delivery = find(card, 'o_my_orders_line_other')
+        self.assertEqual(text(products[0], 'o_portal_card_name'), LONG_NAME)
+        self.assertIn('Qty: 2', text(products[0], 'o_portal_card_calc'))
+        self.assertIn('2,000.00', text(products[0], 'o_portal_card_amount'))
+        self.assertEqual(text(card, 'o_portal_card_more'), '+ 1 more item')
+        delivery = find(card, 'o_portal_card_line_other')
         self.assertEqual(len(delivery), 1)
-        self.assertEqual(text(delivery[0], 'o_my_orders_name'), "Home delivery (Nepal Can Move)")
+        self.assertEqual(text(delivery[0], 'o_portal_card_name'), "Home delivery (Nepal Can Move)")
         self.assertIn('99.00', delivery[0].text_content())
-        self.assertIn('2,649.00', text(card, 'o_my_orders_total'))
+        self.assertIn('2,649.00', text(card, 'o_portal_card_total'))
         self.assertTrue(find(card, 'o_order_status_badge', 'text-bg-info'))
 
         card = cards[refs.index(cancelled.name)]
-        self.assertIn('o_my_orders_card_cancelled', card.get('class'))
+        self.assertIn('o_portal_card_muted', card.get('class'))
         self.assertEqual(text(card, 'o_order_status_badge'), "Cancelled")
 
         # The picture of an unpublished product opens with its token, even signed out; without
         # the token Odoo answers with its placeholder.
-        image_url = find(products[1], 'o_my_orders_img')[0].get('src')
+        image_url = find(products[1], 'o_portal_card_img')[0].get('src')
         self.assertIn(f'/product.product/{self.others[0].id}/image_128', image_url)
         self.authenticate(None, None)
         picture = self.url_open(image_url)
@@ -130,26 +130,26 @@ class TestMyOrdersCards(MyOrdersCardsCommon):
         order.action_confirm()
         self.authenticate('sita', 'sita-secret-1234')
         page = html.fromstring(self.url_open('/my/orders').text)
-        self.assertEqual(text(find(page, 'o_my_orders_line_other')[0], 'o_my_orders_amount'), "Free")
+        self.assertEqual(text(find(page, 'o_portal_card_line_other')[0], 'o_portal_card_amount'), "Free")
 
 
 LAYOUT_CHECK = """
     const fail = (message) => { throw new Error(message); };
-    const card = document.querySelector(".o_my_orders_card");
+    const card = document.querySelector(".o_portal_card");
     card || fail("no card");
     const box = (selector, root = card) => root.querySelector(selector).getBoundingClientRect();
     const sameRow = (a, b) => Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) <= 2;
-    const ref = box(".o_my_orders_ref"), date = box(".o_my_orders_date");
-    const status = box(".o_my_orders_status"), total = box(".o_my_orders_total");
-    const line = card.querySelector(".o_my_orders_line:not(.o_my_orders_line_other)");
-    const img = box(".o_my_orders_img", line), name = box(".o_my_orders_name", line);
-    const calc = box(".o_my_orders_calc", line), amount = box(".o_my_orders_amount", line);
+    const ref = box(".o_portal_card_ref"), date = box(".o_portal_card_date");
+    const status = box(".o_portal_card_status"), total = box(".o_portal_card_total");
+    const line = card.querySelector(".o_portal_card_line:not(.o_portal_card_line_other)");
+    const img = box(".o_portal_card_img", line), name = box(".o_portal_card_name", line);
+    const calc = box(".o_portal_card_calc", line), amount = box(".o_portal_card_amount", line);
     const cardBox = card.getBoundingClientRect();
     cardBox.right <= document.documentElement.clientWidth + 1 || fail("card wider than the screen");
-    name.height <= 3 * parseFloat(getComputedStyle(line.querySelector(".o_my_orders_name")).lineHeight)
+    name.height <= 3 * parseFloat(getComputedStyle(line.querySelector(".o_portal_card_name")).lineHeight)
         || fail(`name ${name.height}px high`);
     img.width >= 40 || fail("no picture");
-    const calcLine = parseFloat(getComputedStyle(line.querySelector(".o_my_orders_calc")).lineHeight);
+    const calcLine = parseFloat(getComputedStyle(line.querySelector(".o_portal_card_calc")).lineHeight);
     calc.height < 1.5 * calcLine || fail("unit price and quantity broken over two lines");
     if (%(phone)s) {
         sameRow(ref, status) || fail("reference and status not on one line");
