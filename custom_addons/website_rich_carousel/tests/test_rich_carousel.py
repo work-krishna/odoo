@@ -81,6 +81,10 @@ class RichCarouselCase(HttpCase):
             carousel('rc_plain', 'o_rc_height_fixed o_rc_fit_stretch',
                      [grid_slide(url, active=True), grid_slide(url)],
                      style='--o-rc-height: 123px;'),
+            carousel('rc_header', 'o_rich_carousel o_rc_width_header',
+                     [grid_slide(url, active=True), grid_slide(url)]),
+            # As wide as the header's bar
+            '<div id="rc_container_probe" class="container" style="height: 1px;"/>',
         ])
         view = cls.env['ir.ui.view'].create({
             'name': 'Rich carousel test',

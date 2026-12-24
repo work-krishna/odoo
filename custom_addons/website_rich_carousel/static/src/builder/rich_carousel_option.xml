@@ -85,6 +85,9 @@
         <BuilderRow label.translate="Edge to edge" tooltip.translate="The slides use the whole width, under the arrows, instead of leaving room for them on the sides" level="1">
             <BuilderCheckbox classAction="'o_rc_edge_to_edge'"/>
         </BuilderRow>
+        <BuilderRow label.translate="Header width" tooltip.translate="On computers (992 px wide and more), the banner is as wide as the header's bar, with the arrows over it. Phones and tablets keep their width" level="1">
+            <BuilderCheckbox classAction="'o_rc_width_header'"/>
+        </BuilderRow>
         <BuilderRow label.translate="Rounded corners" level="1">
             <BuilderRange styleAction="'--o-rc-radius'" min="0" max="48" step="2" unit="'px'" displayRangeValue="true"/>
         </BuilderRow>

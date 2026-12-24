@@ -29,6 +29,24 @@ $-o-rc-focuses: (
     "right": "100% 50%",
 );
 
+// A slide using the whole width of its carousel: without the room core leaves
+// for the arrows, nor its container's width and padding.
+@mixin o-rc-full-width-slide {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+
+    > [class*="container"] {
+        max-width: none;
+        padding-left: 0;
+        padding-right: 0;
+
+        > .row {
+            margin-left: 0;
+            margin-right: 0;
+        }
+    }
+}
+
 .s_carousel.o_rich_carousel {
     --o-rc-radius: 0px;
     --o-rc-transition: .6s;
@@ -195,17 +213,27 @@ $-o-rc-focuses: (
     // Edge to edge: the slides use the whole width of the carousel, under
     // its arrows, instead of leaving room for them on the sides.
     &.o_rc_edge_to_edge > .carousel-inner > .carousel-item {
-        padding-left: 0 !important;
-        padding-right: 0 !important;
+        @include o-rc-full-width-slide;
+    }
 
-        > [class*="container"] {
-            max-width: none;
-            padding-left: 0;
-            padding-right: 0;
+    // Header width: on computers, the banner is as wide as the header's bar,
+    // which is a `.container` without side padding (the headers hide that bar
+    // below lg too). Its slides use all of it, under the arrows.
+    &.o_rc_width_header {
+        @include media-breakpoint-up(lg) {
+            margin-left: auto;
+            margin-right: auto;
 
-            > .row {
-                margin-left: 0;
-                margin-right: 0;
+            > .carousel-inner > .carousel-item {
+                @include o-rc-full-width-slide;
+            }
+        }
+        @each $breakpoint, $max-width in $container-max-widths {
+            $-min: breakpoint-min($breakpoint);
+            @if $-min and $-min >= breakpoint-min(lg) {
+                @include media-breakpoint-up($breakpoint) {
+                    max-width: $max-width;
+                }
             }
         }
     }

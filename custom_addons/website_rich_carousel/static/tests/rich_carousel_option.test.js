@@ -110,6 +110,8 @@ test("image, arrows and sliding options", async () => {
 
     await contains(".hb-row[data-label='Edge to edge'] input").click();
     expect(carouselEl).toHaveClass("o_rc_edge_to_edge");
+    await contains(".hb-row[data-label='Header width'] input").click();
+    expect(carouselEl).toHaveClass("o_rc_width_header");
     await select("Arrow size", "Large");
     expect(carouselEl).toHaveClass("o_rc_arrows_large");
     await contains(".hb-row[data-label='Arrows on hover'] input").click();
@@ -131,6 +133,7 @@ test("turning the banner options off removes them all", async () => {
     await select("Banner height", "Fixed");
     await contains(".hb-row[data-label='Desktop'] input").edit("320");
     await select("Image fit", "Stretch");
+    await contains(".hb-row[data-label='Header width'] input").click();
     await contains(".hb-row[data-label='Loop'] input").click();
 
     await contains(".hb-row[data-label='Banner options'] input").click();

@@ -98,6 +98,19 @@ registry.category("web_tour.tours").add("website_rich_carousel_desktop", {
                 check(fit === "cover", `Image fit: ${fit}`);
             },
         },
+        {
+            content: "Header width: the image is exactly as wide as a container",
+            trigger: ready,
+            run() {
+                const probe = document.querySelector("#rc_container_probe").getBoundingClientRect();
+                check(probe.width < window.innerWidth, "The container should be narrower");
+                const image = imageRect("rc_header");
+                near(image.left, probe.left, "Left edge of the image");
+                near(image.right, probe.right, "Right edge of the image");
+                const carousel = document.querySelector("#rc_header").getBoundingClientRect();
+                near(carousel.width, probe.width, "Width of the carousel (and its arrows)");
+            },
+        },
     ],
 });
 
@@ -122,6 +135,20 @@ registry.category("web_tour.tours").add("website_rich_carousel_mobile", {
             trigger: ready,
             run() {
                 near(slide("rc_background").offsetHeight, 250, "Height of #rc_background");
+            },
+        },
+        {
+            content: "Header width: phones keep the whole width",
+            trigger: ready,
+            run() {
+                const carousel = document.querySelector("#rc_header").getBoundingClientRect();
+                const plain = document.querySelector("#rc_plain").getBoundingClientRect();
+                near(carousel.width, plain.width, "Width of the carousel");
+                near(
+                    imageRect("rc_header").width,
+                    imageRect("rc_plain").width,
+                    "Width of the image"
+                );
             },
         },
     ],

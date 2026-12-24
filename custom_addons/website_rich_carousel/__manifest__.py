@@ -1,7 +1,7 @@
 {
     'name': 'Website: Rich Carousel',
-    'version': '19.0.1.0.0',
-    'summary': "Banner options for the website's carousels: height, image fit, edge to edge, arrows and sliding",
+    'version': '19.0.1.1.0',
+    'summary': "Banner options for the website's carousels: height, image fit, width, arrows and sliding",
     'description': """
 In the editor, a carousel's height comes from its slides' content (the tallest
 one wins), its images can only be cropped to fill it, and its slides leave
@@ -20,6 +20,7 @@ on:
   part of the images kept in view (Image focus).
 - Edge to edge: the slides use the whole width of the carousel, under its
   arrows.
+- Header width: on computers, the banner is as wide as the header's bar.
 - Rounded corners.
 - Arrow size, and arrows shown only when the mouse is over the banner.
 - Transition time, pause on hover, loop and swipe.
