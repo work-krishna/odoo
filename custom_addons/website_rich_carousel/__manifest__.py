@@ -1,7 +1,7 @@
 {
     'name': 'Website: Rich Carousel',
     'version': '19.0.1.1.0',
-    'summary': "Banner options for the website's carousels: height, image fit, width, arrows and sliding",
+    'summary': "Banner options for the website's carousels: height, max height, image fit, width, arrows and sliding",
     'description': """
 In the editor, a carousel's height comes from its slides' content (the tallest
 one wins), its images can only be cropped to fill it, and its slides leave
@@ -15,6 +15,8 @@ on:
   the ratio of the image of the slide, so that it's shown whole), with a
   ratio of its own for mobile screens. The images of the slides fill the
   height, and their text can be put at the top, middle or bottom.
+- Max height: at most a share of the screen's height (e.g. 40%), whatever
+  the fixed height or the ratio gives.
 - Image fit: Cover (fills the banner, cropping the images), Contain (shows the
   whole images) or Stretch (fills the banner, distorting the images), and the
   part of the images kept in view (Image focus).

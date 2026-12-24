@@ -83,6 +83,11 @@ class RichCarouselCase(HttpCase):
                      style='--o-rc-height: 123px;'),
             carousel('rc_header', 'o_rich_carousel o_rc_width_header',
                      [grid_slide(url, active=True), grid_slide(url)]),
+            # The shop's banner: as wide as the header, at most 40% of the
+            # screen's height
+            carousel('rc_max', 'o_rich_carousel o_rc_height_ratio o_rc_ratio_12x5 o_rc_width_header',
+                     [grid_slide(url, active=True), grid_slide(url)],
+                     style='--o-rc-max-height: 40;'),
             # As wide as the header's bar
             '<div id="rc_container_probe" class="container" style="height: 1px;"/>',
         ])

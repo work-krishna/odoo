@@ -122,6 +122,19 @@ $-o-rc-focuses: (
             }
         }
     }
+    // Max height: at most a share (in %) of the height of the screen, i.e. of
+    // the part of it the page is shown in. `svh` is that part while the
+    // browser's bars are shown, so that a phone's bars can't push it over.
+    &.o_rc_height_fixed, &.o_rc_height_ratio {
+        &[style*="--o-rc-max-height"] > .carousel-inner > .carousel-item {
+            max-height: calc(var(--o-rc-max-height) * 1vh);
+
+            @supports (height: 1svh) {
+                max-height: calc(var(--o-rc-max-height) * 1svh);
+            }
+        }
+    }
+
     &.o_rc_content_top {
         --o-rc-content-align: flex-start;
     }

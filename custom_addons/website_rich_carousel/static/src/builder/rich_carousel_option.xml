@@ -55,6 +55,9 @@
             </BuilderRow>
         </t>
         <t t-if="isActiveItem('rc_height_fixed_opt') || isActiveItem('rc_height_ratio_opt')">
+            <BuilderRow label.translate="Max height" tooltip.translate="At most this share of the screen's height, on every screen; the images are cropped to fit. Empty: no limit" level="2">
+                <BuilderNumberInput action="'richCarouselVar'" actionParam="'--o-rc-max-height'" unit="'%'" saveUnit="''" min="10" max="100" step="5" default="null"/>
+            </BuilderRow>
             <BuilderRow label.translate="Content" tooltip.translate="Where the text of the slides goes" level="2">
                 <BuilderSelect>
                     <BuilderSelectItem classAction="'o_rc_content_top'">Top</BuilderSelectItem>

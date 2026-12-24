@@ -71,6 +71,27 @@ test("fixed height, per screen size", async () => {
     await select("Banner height", "Auto");
     expect(carouselEl).not.toHaveClass("o_rc_height_fixed");
     expect(".hb-row[data-label='Desktop']").toHaveCount(0);
+    // Only fixed and ratio heights make the images fit the banner
+    expect(".hb-row[data-label='Max height']").toHaveCount(0);
+});
+
+test("max height, a share of the screen's height", async () => {
+    const carouselEl = await setupBannerOptions();
+    expect(".hb-row[data-label='Max height']").toHaveCount(0);
+
+    await select("Banner height", "Ratio");
+    expect(".hb-row[data-label='Max height'] input").toHaveValue("");
+    await contains(".hb-row[data-label='Max height'] input").edit("40");
+    // A number of %, turned into a share of the screen's height by the CSS
+    expect(carouselEl.style.getPropertyValue("--o-rc-max-height")).toBe("40");
+    expect(".hb-row[data-label='Max height'] input").toHaveValue("40");
+
+    await select("Banner height", "Fixed");
+    expect(".hb-row[data-label='Max height'] input").toHaveValue("40");
+
+    // Emptied: no limit
+    await contains(".hb-row[data-label='Max height'] input").clear();
+    expect(carouselEl.style.getPropertyValue("--o-rc-max-height")).toBe("");
 });
 
 test("ratio, matching the image", async () => {

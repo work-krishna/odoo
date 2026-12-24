@@ -111,6 +111,20 @@ registry.category("web_tour.tours").add("website_rich_carousel_desktop", {
                 near(carousel.width, probe.width, "Width of the carousel (and its arrows)");
             },
         },
+        {
+            content: "Max height: at most 40% of the screen's height",
+            trigger: ready,
+            run() {
+                const maxHeight = window.innerHeight * 0.4;
+                check(
+                    (slide("rc_max").offsetWidth * 5) / 12 > maxHeight,
+                    "The ratio alone should give a taller banner"
+                );
+                checkFilledSlide("rc_max", maxHeight);
+                const probe = document.querySelector("#rc_container_probe").getBoundingClientRect();
+                near(imageRect("rc_max").width, probe.width, "Still as wide as the header");
+            },
+        },
     ],
 });
 
@@ -149,6 +163,15 @@ registry.category("web_tour.tours").add("website_rich_carousel_mobile", {
                     imageRect("rc_plain").width,
                     "Width of the image"
                 );
+            },
+        },
+        {
+            content: "Max height: not reached, the ratio gives the height",
+            trigger: ready,
+            run() {
+                const height = (slide("rc_max").offsetWidth * 5) / 12;
+                check(height < window.innerHeight * 0.4, "The ratio should give a lower banner");
+                checkFilledSlide("rc_max", height);
             },
         },
     ],
