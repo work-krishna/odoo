@@ -178,17 +178,41 @@ class StockPicking(models.Model):
             elif picking.carrier_id.delivery_type != 'ncm' or not sale or not sale.amount_total:
                 picking.ncm_cod_amount = 0.0
             else:
-                # Each parcel collects for its own items and its share of the delivery charge,
-                # less the part of the order already paid online.
-                unpaid_ratio = min(max((sale.amount_total - sale.amount_paid) / sale.amount_total, 0.0), 1.0)
-                cod = picking._ncm_parcel_amount() * unpaid_ratio
+                # What the customer still owes on the order, whatever its total is made of (discounts,
+                # gift cards, services...), split over the parcels.
+                owed = min(max(sale.amount_total - sale.amount_paid, 0.0), sale.amount_total)
+                cod = owed * picking._ncm_order_share()
                 if sale.currency_id != npr:
                     cod = sale.currency_id._convert(cod, npr, picking.company_id, fields.Date.today())
                 picking.ncm_cod_amount = float_round(cod, precision_digits=2)
 
+    def _ncm_order_share(self):
+        """The part of the order's total that this parcel collects (1.0: all of it): what the
+        parcel is worth out of all the items and the delivery charge of the order."""
+        self.ensure_one()
+        lines = self.sale_id.order_line
+        order_amount = sum(
+            lines.filtered(lambda line: line.is_delivery or line.product_id.type == 'consu').mapped('price_total')
+        )
+        if self.sale_id.currency_id.is_zero(order_amount):  # Only free items: nothing to split by.
+            return 1.0 if self._ncm_is_first_parcel(self._ncm_order_parcels()) else 0.0
+        return self._ncm_parcel_amount() / order_amount
+
+    def _ncm_order_parcels(self):
+        """The order's NCM parcels. `self` stands for itself, with its unsaved changes when it is
+        being edited in a form."""
+        self.ensure_one()
+        others = self.sale_id.picking_ids.filtered(lambda p: p._origin != self._origin)
+        return (others | self).filtered(
+            lambda p: p.picking_type_code == 'outgoing' and p.state != 'cancel' and p.carrier_id.delivery_type == 'ncm'
+        )
+
+    def _ncm_is_first_parcel(self, parcels):
+        return self in parcels and self == min(parcels, key=lambda p: p._origin.id or float('inf'))
+
     def _ncm_parcel_amount(self):
-        """What this parcel is worth to the customer, in the order's currency: its items, taxes
-        included, plus its share of the delivery charge."""
+        """What this parcel is worth, in the order's currency: its items, taxes included, plus its
+        share of the delivery charge. Not what the customer pays for it: see `_ncm_order_share`."""
         self.ensure_one()
         goods = 0.0
         for move in self.move_ids.filtered(lambda m: m.state != 'cancel' and m.sale_line_id):
@@ -208,18 +232,18 @@ class StockPicking(models.Model):
         delivery_total = sum(sale.order_line.filtered('is_delivery').mapped('price_total'))
         if not delivery_total:
             return 0.0
-        parcels = sale.picking_ids.filtered(
-            lambda p: p.picking_type_code == 'outgoing' and p.state != 'cancel' and p.carrier_id.delivery_type == 'ncm'
-        )
-        same_branch = parcels.filtered(lambda p: p.ncm_from_branch_id == self.ncm_from_branch_id)
-        if not same_branch or min(same_branch, key=lambda p: p.id) != self:
+        parcels = self._ncm_order_parcels()
+        if not self._ncm_is_first_parcel(
+            parcels.filtered(lambda p: p.ncm_from_branch_id == self.ncm_from_branch_id)
+        ):
             return 0.0
-        branches = parcels.ncm_from_branch_id
         breakdown = sale.ncm_rate_breakdown or {}
-        quotes = {branch.id: float(breakdown.get(str(branch.id)) or 0.0) for branch in branches}
+        # A parcel can still be waiting for its pickup branch: no quote, and an equal share.
+        quotes = {branch_id: float(breakdown.get(str(branch_id)) or 0.0)
+                  for branch_id in {parcel.ncm_from_branch_id.id for parcel in parcels}}
         if all(quotes.values()):
             return delivery_total * quotes[self.ncm_from_branch_id.id] / sum(quotes.values())
-        return delivery_total / (len(branches) or 1)
+        return delivery_total / len(quotes)
 
     def _compute_ncm_needs_check(self):
         for picking in self:
