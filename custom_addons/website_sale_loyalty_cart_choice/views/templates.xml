@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The gift cards to tick and the offers to pick one of, in place of a "Use" or "Claim" button
+         for each. The promo code box and its messages stay as they are. -->
+    <template id="modify_code_form" inherit_id="website_sale_loyalty.modify_code_form" name="Gift cards and offers to choose">
+        <xpath expr="//t[@t-as='coupon_reward']" position="before">
+            <t t-call="website_sale_loyalty_cart_choice.cart_choice"/>
+        </xpath>
+        <xpath expr="//t[@t-as='coupon_reward']" position="attributes">
+            <attribute name="t-foreach">website_sale_order._get_cart_wallet_rewards().items()</attribute>
+        </xpath>
+    </template>
+
+    <template id="cart_choice">
+        <t t-set="gift_card_choices" t-value="website_sale_order._get_cart_gift_card_choices()"/>
+        <t t-set="offer_choices" t-value="website_sale_order._get_cart_offer_choices()"/>
+        <t
+            t-set="monetary_options"
+            t-value="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"
+        />
+        <form t-if="gift_card_choices or offer_choices" class="o_wsale_cart_choice mb-3 text-start">
+            <fieldset t-if="gift_card_choices" name="gift_cards" class="mb-3">
+                <legend class="mb-2 fs-6">Gift Cards</legend>
+                <label
+                    t-foreach="gift_card_choices"
+                    t-as="choice"
+                    class="d-flex gap-2 mb-2 border rounded p-2"
+                >
+                    <t t-set="card" t-value="choice['card']"/>
+                    <input
+                        type="checkbox"
+                        name="gift_card"
+                        class="form-check-input flex-shrink-0 mt-1"
+                        t-att-value="card.id"
+                        t-att-checked="choice['selected'] or None"
+                    />
+                    <span class="flex-grow-1 small text-break">
+                        <strong class="d-block">
+                            Gift Card <t t-out="card.code[-4:].rjust(8, '&#8226;')"/>
+                        </strong>
+                        <span class="d-block text-muted">
+                            Balance: <t t-out="card._format_points(card.points)"/>
+                        </span>
+                        <span t-if="card.expiration_date" class="d-block text-muted">
+                            Expires on <t t-out="card.expiration_date" t-options="{'widget': 'date'}"/>
+                        </span>
+                        <span
+                            t-if="choice['selected'] and website_sale_order.currency_id.is_zero(choice['amount'])"
+                            class="d-block text-muted"
+                        >
+                            Not needed for this order
+                        </span>
+                    </span>
+                    <strong
+                        t-if="not website_sale_order.currency_id.is_zero(choice['amount'])"
+                        class="small text-nowrap"
+                        t-out="-choice['amount']"
+                        t-options="monetary_options"
+                    />
+                </label>
+            </fieldset>
+            <fieldset t-if="offer_choices" name="offers">
+                <legend class="mb-2 fs-6">Discount &amp; Loyalty <small class="text-muted">(pick one)</small></legend>
+                <label
+                    t-foreach="offer_choices"
+                    t-as="choice"
+                    class="d-flex gap-2 mb-2 border rounded p-2"
+                >
+                    <t t-set="card" t-value="choice['card']"/>
+                    <t t-set="reward" t-value="choice['reward']"/>
+                    <input
+                        type="radio"
+                        name="offer"
+                        class="form-check-input flex-shrink-0 mt-1"
+                        t-att-value="choice['key']"
+                        t-att-checked="choice['selected'] or None"
+                    />
+                    <span class="flex-grow-1 small text-break">
+                        <strong class="d-block" t-out="choice['name']"/>
+                        <span class="d-block text-muted" t-out="reward.description"/>
+                        <span t-if="card and reward.program_id.is_nominative" class="d-block text-muted">
+                            Balance: <t t-out="card._format_points(card.points)"/>
+                        </span>
+                        <span t-if="card.expiration_date" class="d-block text-muted">
+                            Expires on <t t-out="card.expiration_date" t-options="{'widget': 'date'}"/>
+                        </span>
+                        <select
+                            t-if="reward.multi_product"
+                            name="offer_product"
+                            class="form-select form-select-sm mt-1"
+                            aria-label="Free product"
+                        >
+                            <option
+                                t-foreach="reward.reward_product_ids"
+                                t-as="product"
+                                t-att-value="product.id"
+                                t-att-selected="product in website_sale_order.order_line.filtered(lambda line: line.reward_id == reward).product_id or None"
+                                t-out="product.display_name"
+                            />
+                        </select>
+                    </span>
+                    <strong
+                        t-if="not website_sale_order.currency_id.is_zero(choice['amount'])"
+                        class="small text-nowrap"
+                        t-out="-choice['amount']"
+                        t-options="monetary_options"
+                    />
+                </label>
+                <label class="d-flex gap-2 border rounded p-2">
+                    <input
+                        type="radio"
+                        name="offer"
+                        class="form-check-input flex-shrink-0 mt-1"
+                        value=""
+                        t-att-checked="not any(choice['selected'] for choice in offer_choices) or None"
+                    />
+                    <span class="small">No discount</span>
+                </label>
+            </fieldset>
+        </form>
+    </template>
+</odoo>

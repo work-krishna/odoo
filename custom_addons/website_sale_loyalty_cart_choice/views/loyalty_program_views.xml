@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="loyalty_program_view_form" model="ir.ui.view">
+        <field name="name">loyalty.program.view.form.inherit.website.sale.loyalty.cart.choice</field>
+        <field name="model">loyalty.program</field>
+        <field name="inherit_id" ref="website_sale_loyalty.loyalty_program_view_form_inherit_website_sale_loyalty"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@id='o_loyalty_program_availabilities']" position="after">
+                <label for="show_in_cart" invisible="program_type != 'promo_code' or not ecommerce_ok"/>
+                <div invisible="program_type != 'promo_code' or not ecommerce_ok">
+                    <field name="show_in_cart"/>
+                    <span class="text-muted" invisible="show_in_cart">
+                        Customers have to enter the code
+                    </span>
+                    <span class="text-muted" invisible="not show_in_cart">
+                        Listed in every cart it applies to, no code needed
+                    </span>
+                    <div
+                        class="text-warning"
+                        invisible="not show_in_cart or not limit_usage"
+                    >
+                        Each cart the offer is selected in counts as a usage, even before it is paid.
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

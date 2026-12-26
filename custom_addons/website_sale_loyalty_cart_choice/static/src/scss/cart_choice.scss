@@ -1,0 +1,13 @@
+.o_wsale_cart_choice {
+    label {
+        cursor: pointer;
+
+        &:has(> input:checked) {
+            border-color: map-get($theme-colors, 'primary') !important;
+        }
+    }
+
+    fieldset:disabled {
+        opacity: .5;
+    }
+}
