@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        The priority puts this after the "Cover" style of the categories
+        (website_sale.filmstrip_categories_large_images), which writes the same
+        attribute to use a larger picture.
+    -->
+    <template
+        id="filmstrip_categories"
+        inherit_id="website_sale.filmstrip_categories"
+        name="Categories Filmstrip: linked pictures"
+        priority="20"
+    >
+        <xpath expr="//div[@name='o_wsale_filmstrip_image']" position="before">
+            <t t-set="filmstrip_image_field" t-value="'image_512' if is_view_active('website_sale.filmstrip_categories_large_images') else 'image_128'"/>
+        </xpath>
+        <xpath expr="//div[@name='o_wsale_filmstrip_image']" position="attributes">
+            <attribute name="t-attf-style">background-image:url('#{website.image_url(c, filmstrip_image_field)}')</attribute>
+        </xpath>
+    </template>
+</odoo>
